@@ -4,13 +4,26 @@ Thumbs.db
 desktop.ini
 *.swp
 *.swo
+.vscode/
+.idea/
+
+# Env, secrets & local agent settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
 
 # Disposable scratch areas (keep directory structure via .gitkeep)
 spaces/*/scratch/*
 !spaces/*/scratch/.gitkeep
+collabs/*/scratch/*
+!collabs/*/scratch/.gitkeep
 
-# Generated local gallery (rebuilt via tools/build_gallery.ps1)
+# Legacy local gallery & CI staging directory
 gallery.html
+/_site/
 
 # Common runtime caches & heavy dependencies
 __pycache__/
@@ -19,5 +32,11 @@ __pycache__/
 venv/
 node_modules/
 .cache/
+.vite/
+.astro/
+.next/
+.turbo/
+.eslintcache
+*.tsbuildinfo
 *.tmp
 *.log
