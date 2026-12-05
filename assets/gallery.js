@@ -110,8 +110,11 @@
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
 
-    // Restore protected tokens
-    return s.replace(/\u0000T(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+    // Restore protected tokens (loop handles nested tokens such as [`code`](url))
+    while (/\u0000T(\d+)\u0000/.test(s)) {
+      s = s.replace(/\u0000T(\d+)\u0000/g, (_, i) => tokens[Number(i)]);
+    }
+    return s;
   }
 
   function renderMarkdown(md, baseDir = '') {
