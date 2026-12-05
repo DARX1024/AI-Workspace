@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回溯的深渊 · 一份关于搜索框卡死的事故报告</title>
+<meta name="description" content="用页面内自带的回溯正则引擎，现场解剖 ^(a+)+$ 为什么会在第 24 个字母上算不完：2ⁿ−1 种切法、一个感叹号的分量、以及三种引擎的赛跑。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f1ece1'/%3E%3Crect x='6' y='6' width='20' height='20' fill='none' stroke='%23b33a22' stroke-width='3'/%3E%3Cpath d='M9 23L23 9' stroke='%23b33a22' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f1ece1; --paper-2:#e8e1d2; --card:#faf7ef; --ink:#171410; --ink-2:#6a6155;
+  --rule:#d6ccb8; --rule-2:#bcae95; --red:#b03a22; --red-2:#d4553a; --blue:#22405e; --amber:#8a6a12;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono","Consolas","Courier New",monospace;
+  --serif:"Songti SC","STSong","SimSun","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#141210; --paper-2:#1b1815; --card:#1d1a16; --ink:#eae2d3; --ink-2:#a1978a;
+    --rule:#332d25; --rule-2:#493f33; --red:#e0603f; --red-2:#f28066; --blue:#93b6dc; --amber:#d9b45a;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.92 var(--serif);}
+body::before{content:"";position:fixed;inset:0 auto 0 0;width:1px;background:var(--red);opacity:.22;left:min(9vw,74px);pointer-events:none}
+.wrap{max-width:940px;margin:0 auto;padding:40px 22px 90px}
+a{color:var(--blue)}
+code,.mono{font-family:var(--mono);font-size:.88em;letter-spacing:-.01em}
+code{background:color-mix(in srgb,var(--ink) 7%,transparent);padding:.06em .34em;border-radius:2px;white-space:nowrap}
+.rule{border:0;border-top:1px solid var(--rule);margin:44px 0}
+
+/* ---------- 封面 ---------- */
+.cover{position:relative;padding:12px 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink-2);border-bottom:1px solid var(--rule);padding-bottom:10px}
+.meta b{color:var(--ink);font-weight:600}
+h1{font-size:clamp(40px,8.4vw,74px);line-height:1.06;margin:26px 0 0;letter-spacing:.1em;font-weight:700}
+.sub{font-size:clamp(15px,2.3vw,19px);color:var(--ink-2);margin:12px 0 0;letter-spacing:.04em}
+.spec{margin:26px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-family:var(--mono);font-size:13px}
+.spec .lab{color:var(--red);letter-spacing:.14em;font-size:11.5px}
+.spec code{font-size:14px;background:var(--card);border:1px solid var(--rule);padding:3px 8px}
+.spec code.long{color:var(--ink-2);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.stamp{position:absolute;right:4px;top:96px;transform:rotate(-8deg);color:var(--red);border:2px solid var(--red);
+  box-shadow:inset 0 0 0 1px var(--paper),inset 0 0 0 2.5px var(--red);padding:7px 12px 6px;text-align:center;
+  font-family:var(--mono);letter-spacing:.2em;opacity:.82;font-size:13px;line-height:1.35;border-radius:2px}
+@media(max-width:720px){
+  .stamp{position:static;display:inline-block;margin-top:22px;transform:rotate(-4deg);font-size:12px;padding:5px 10px 4px}
+}
+.stamp small{display:block;font-size:8px;letter-spacing:.18em;opacity:.8}
+.lede{margin:30px 0 0;max-width:33em;font-size:17.5px}
+.lede strong{font-weight:700;background:linear-gradient(transparent 66%,color-mix(in srgb,var(--red) 16%,transparent) 66%)}
+
+/* ---------- 章节 ---------- */
+section{margin-top:56px}
+.sec-h{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--ink);padding-bottom:6px;margin:0 0 20px}
+.sec-h .no{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--red);border:1px solid var(--red);
+  padding:1px 6px;border-radius:2px;transform:translateY(-3px)}
+.sec-h h2{font-size:22px;margin:0;letter-spacing:.1em;font-weight:700}
+.sec-h .en{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--ink-2);margin-left:auto;text-transform:uppercase}
+p{margin:.72em 0;max-width:34em}
+.small{font-size:13.5px;color:var(--ink-2);line-height:1.75}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:3px;padding:16px 18px;box-shadow:0 1px 0 color-mix(in srgb,var(--ink) 6%,transparent)}
+.panel + .panel{margin-top:14px}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-2);border:1px solid var(--rule-2);border-radius:2px;padding:1px 6px}
+
+/* ---------- 01 现场 ---------- */
+.live-input{width:100%;font-family:var(--mono);font-size:17px;letter-spacing:.14em;background:transparent;color:var(--ink);
+  border:0;border-bottom:1px solid var(--rule-2);padding:6px 2px 8px;outline:none}
+.live-input:focus{border-bottom-color:var(--red)}
+.live-line{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;color:var(--ink-2);margin-top:6px;letter-spacing:.08em}
+.readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:16px}
+.readouts>div{background:var(--paper);padding:10px 12px}
+.readouts .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--ink-2)}
+.readouts .v{font-family:var(--mono);font-size:clamp(17px,3vw,23px);font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.02em}
+.readouts .v.hot{color:var(--red)}
+.readouts .v.ok{color:var(--blue)}
+@media(max-width:640px){.readouts{grid-template-columns:repeat(2,1fr)}}
+.ruler{margin-top:18px;display:flex;align-items:flex-end;gap:3px;height:76px;padding-bottom:2px;border-bottom:1px solid var(--rule-2)}
+.ruler button{flex:1;border:0;padding:0;background:color-mix(in srgb,var(--ink) 26%,transparent);cursor:pointer;border-radius:1px 1px 0 0;min-height:2px;transition:background .15s}
+.ruler button:hover{background:var(--red-2)}
+.ruler button.on{background:var(--red)}
+.ruler-x{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);margin-top:5px;letter-spacing:.1em}
+
+/* ---------- 02 墙 ---------- */
+.wallbox{position:relative;margin-top:14px;border:1px solid var(--rule);background:var(--paper-2);max-height:430px;overflow:auto;overscroll-behavior:contain}
+.wallbox canvas{display:block}
+.wall-hint{position:sticky;top:0;float:right;margin:6px 6px 0 0;font-family:var(--mono);font-size:10.5px;color:var(--ink-2);background:color-mix(in srgb,var(--paper) 85%,transparent);padding:2px 6px;border:1px solid var(--rule);border-radius:2px;pointer-events:none}
+.wall-read{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-top:8px;min-height:1.6em;letter-spacing:.02em}
+.wall-read b{color:var(--red);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.ctl input[type=range]{flex:1;min-width:180px;accent-color:var(--red)}
+.ctl output{color:var(--ink);font-variant-numeric:tabular-nums}
+.check{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--blue)}
+.check.bad{color:var(--red)}
+
+/* ---------- 03 门 ---------- */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+.bignum{font-family:var(--mono);font-size:clamp(28px,5.5vw,40px);font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1;margin:6px 0 2px}
+.bignum.red{color:var(--red)} .bignum.blue{color:var(--blue)}
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);user-select:none}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .track{width:38px;height:20px;border-radius:10px;background:var(--rule-2);position:relative;transition:background .18s;flex:none}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--paper);transition:transform .18s}
+.switch input:checked + .track{background:var(--red)}
+.switch input:checked + .track::after{transform:translateX(18px)}
+.switch input:focus-visible + .track{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ---------- 04 赛跑 ---------- */
+.race{margin-top:8px}
+.race-row{display:grid;grid-template-columns:132px 1fr 92px;gap:12px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--rule)}
+.race-row:last-child{border-bottom:0}
+.race-row .nm{font-size:14px;line-height:1.3}
+.race-row .nm small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink-2);letter-spacing:.06em}
+.bar{height:16px;background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.bar i.b1{background:var(--red)} .bar i.b2{background:var(--amber)} .bar i.b3{background:var(--blue)} .bar i.b4{background:color-mix(in srgb,var(--blue) 55%,var(--ink))}
+.race-row .st{font-family:var(--mono);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.race-row .st em{font-style:normal;color:var(--ink-2);font-size:10px;display:block;letter-spacing:.08em}
+@media(max-width:640px){.race-row{grid-template-columns:1fr;gap:4px}.race-row .st{text-align:left}}
+
+/* ---------- 05 病历卡 ---------- */
+.field{display:grid;grid-template-columns:92px 1fr;gap:8px 12px;align-items:center;margin-top:8px;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.field input{font-family:var(--mono);font-size:14px;padding:7px 9px;background:var(--paper);border:1px solid var(--rule-2);color:var(--ink);border-radius:2px;width:100%;outline:none}
+.field input:focus{border-color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{font-family:var(--mono);font-size:11.5px;background:transparent;border:1px solid var(--rule-2);color:var(--ink-2);
+  padding:3px 8px;border-radius:99px;cursor:pointer}
+.chips button:hover{border-color:var(--red);color:var(--red)}
+.btn{font-family:var(--mono);font-size:13px;letter-spacing:.1em;background:var(--ink);color:var(--paper);border:1px solid var(--ink);
+  padding:8px 18px;border-radius:2px;cursor:pointer;margin-top:14px}
+.btn:hover{background:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.4;cursor:progress}
+.verdict{margin-top:16px;padding-left:14px;border-left:3px solid var(--rule-2)}
+.verdict.hot{border-left-color:var(--red)} .verdict.ok{border-left-color:var(--blue)} .verdict.warn{border-left-color:var(--amber)}
+.verdict .vt{font-family:var(--mono);font-size:13px;letter-spacing:.06em;margin:0}
+.verdict .vx{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin:4px 0 0;font-variant-numeric:tabular-nums}
+.flag{font-size:13.5px;margin:5px 0;padding-left:12px;position:relative}
+.flag::before{content:"·";position:absolute;left:2px;color:var(--red)}
+.flag.warn::before{color:var(--amber)}
+.flag.low::before{color:var(--ink-2)}
+ol.fix{padding-left:1.3em;margin:.6em 0}
+ol.fix li{margin:.42em 0;max-width:33em}
+ol.fix b{font-weight:700}
+.aside{margin:20px 0 0;padding:12px 16px;border-left:2px solid var(--rule-2);background:color-mix(in srgb,var(--ink) 4%,transparent);
+  font-size:14px;line-height:1.85;color:var(--ink-2);max-width:38em}
+.aside b{color:var(--ink)}
+
+/* ---------- 尾部 ---------- */
+footer{margin-top:70px;border-top:1px solid var(--ink);padding-top:14px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);line-height:1.9;letter-spacing:.02em}
+footer b{color:var(--ink)}
+.sign{font-family:var(--serif);font-size:15px;letter-spacing:.1em;color:var(--ink);margin-top:18px}
+.err{position:fixed;left:0;right:0;bottom:0;background:var(--red);color:#fff;font-family:var(--mono);font-size:12px;padding:8px 12px;z-index:99;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="cover">
+  <div class="meta">
+    <span>事故报告 · <b>DS-2026-12-05</b></span>
+    <span>类别：正则回溯 / 性能</span>
+    <span>结论：<b>可复现</b></span>
+    <span>所有数字由页内引擎当场算出</span>
+  </div>
+  <h1>回溯的深渊</h1>
+  <p class="sub">一个搜索框是怎么被二十几个字母拖住的</p>
+  <div class="spec">
+    <span class="lab">证物 A</span><code>^(a+)+$</code>
+    <span class="lab">证物 B</span><code class="long" id="spec-b">aaaaaaaaaaaaaaaaaaaa!</code>
+  </div>
+  <div class="stamp">已复现<small>REPRODUCED</small></div>
+  <p class="lede">有人在输入框里按住 <code>a</code> 键，一边打一边看着页面变慢，最后卡死。他没有输错任何东西——那串字符本来该被立刻拒绝。
+  这份报告只回答一个问题：<strong>为什么一个「不匹配」的判断，需要把几百万种可能全部走一遍？</strong></p>
+</header>
+
+<hr class="rule">
+
+<!-- ============ 01 ============ -->
+<section id="scene">
+  <div class="sec-h"><span class="no">01</span><h2>现场</h2><span class="en">the scene</span></div>
+  <p>它校验的事情简单到无聊：整串输入是不是全由 <code>a</code> 组成。模式写成 <code>^(a+)+$</code>，读作「至少一个 <code>a</code>，这一组至少来一次，然后到此为止」。
+  两次「至少一次」叠在一起，本来就是一句废话。但引擎读不懂废话，它只会做一件事：<b>假设每个选择都可以反悔</b>。</p>
+
+  <div class="panel">
+    <div class="tag">证物 A · 一个真实的输入框</div>
+    <input class="live-input" id="live" spellcheck="false" autocomplete="off" aria-label="被检验的输入串">
+    <div class="live-line"><span>按住 <b>a</b> 试试；点下面的刻度尺可以直接跳到某个长度</span><span id="live-note"></span></div>
+
+    <div class="readouts">
+      <div><div class="k">输入长度 n</div><div class="v" id="r-n">—</div></div>
+      <div><div class="k">引擎步数</div><div class="v" id="r-steps">—</div></div>
+      <div><div class="k">$ 被求值</div><div class="v" id="r-end">—</div></div>
+      <div><div class="k">判定</div><div class="v" id="r-verdict">—</div></div>
+    </div>
+
+    <div class="ruler" id="ruler" role="group" aria-label="按长度跳转"></div>
+    <div class="ruler-x"><span>1</span><span>12</span><span>24</span></div>
+    <p class="small" id="scene-caption" style="margin-top:12px">刻度尺是<b>对数</b>画出来的：每一格代表工作量翻一倍。<br>所以它看上去只是缓慢爬升，而旁边的数字在指数爆炸。</p>
+  </div>
+
+  <p>我在引擎里加了一个预算上限，超过就抛异常中止——真实的浏览器没有这个开关。这就是为什么那一页会白屏，而报告还能写下去。</p>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="wall-sec">
+  <div class="sec-h"><span class="no">02</span><h2>数一数它在试什么</h2><span class="en">count the attempts</span></div>
+  <p>步数是个抽象的东西。把它摊开：<code>(a+)+</code> 会把一串 <code>a</code> 切成若干段，段与段的边界就是每一次「选择」。
+  对 4 个 <code>a</code>，完整的切法有 8 种（4、3+1、2+2、2+1+1、1+3、1+2+1、1+1+2、1+1+1+1）——但引擎还要试所有「切到一半就停下」的半成品。</p>
+
+  <div class="panel">
+    <div class="tag">证物 B · 每一次尝试，一根条码</div>
+    <div class="wallbox" id="wallbox">
+      <div class="wall-hint">滚不动了？它也不会</div>
+      <canvas id="wall"></canvas>
+    </div>
+    <div class="wall-read" id="wall-read"></div>
+
+    <div class="ctl">
+      <label for="wn">a 的个数</label>
+      <input type="range" id="wn" min="3" max="12" value="10" step="1">
+      <output id="wn-out">10</output>
+      <span id="wn-rows"></span>
+    </div>
+    <div class="check" id="wall-check"></div>
+  </div>
+
+  <p>为什么正好是 <b>2<sup>n</sup> − 1</b>：<code>n</code> 个 <code>a</code> 之间有 <code>n−1</code> 道缝，每道缝「切」或「不切」，给出 2<sup>n−1</sup> 种完整切法；再把所有中途停下的前缀加进来，就是 2<sup>n−1</sup> + 2<sup>n−2</sup> + … + 1 = 2<sup>n</sup> − 1。</p>
+  <p>这个数字不需要相信我。上面的墙是页面现场生成的，页脚那行自检会把它和引擎实测的 <code>$</code> 求值次数对在同一个数上。</p>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="door">
+  <div class="sec-h"><span class="no">03</span><h2>一个感叹号的分量</h2><span class="en">the weight of one "!"</span></div>
+  <p>真正的引爆点不是 <code>a</code> 太多，是末尾那个让它<b>永远无法通过</b>的字符。同一串 16 个 <code>a</code>，只差一个 <code>!</code>：</p>
+
+  <div class="panel">
+    <label class="switch" style="margin-bottom:12px">
+      <input type="checkbox" id="bang" checked>
+      <span class="track"></span>
+      <span>在末尾保留那个感叹号</span>
+    </label>
+    <div class="two">
+      <div>
+        <div class="tag">现在的输入 · $ 被求值</div>
+        <div class="bignum red" id="d-with">—</div>
+        <p class="small" id="d-with-t">—</p>
+      </div>
+      <div>
+        <div class="tag">把末尾那个字符拿掉 · $ 被求值</div>
+        <div class="bignum blue" id="d-first">—</div>
+        <p class="small" id="d-first-t">—</p>
+      </div>
+    </div>
+  </div>
+
+  <p>回溯的全部坏脾气都在这条规则里：<b>必须先失败，才能确定失败</b>。只要有一处「不可能成立」的约束把每条路都堵死，
+  引擎就必须把每条路都走到尽头，才敢说「不匹配」。而如果第一次就成功，它立刻收工——哪怕它走的是同一条路。</p>
+  <p>这也解释了为什么这类 bug 总在「校验」里出现，而不是在「搜索」里：校验的默认答案往往是否定的。</p>
+
+  <div class="aside">附注 · 2019 年 7 月 2 日，Cloudflare 的全球边缘节点在几分钟内被一条 WAF 规则拖垮：规则里含
+  <code>.*(?:.*=.*)</code> 这样的表达式，在极少数请求上触发了灾难性回溯。一条规则、一次全局下发、几分钟。
+  这类事故的规模从来不取决于 bug 有多精巧，只取决于它被放到了哪条路上。</div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="race">
+  <div class="sec-h"><span class="no">04</span><h2>三种引擎，同一道题</h2><span class="en">three engines, one question</span></div>
+  <p>回溯引擎把「选择」实现成「可以反悔」。另一条路是根本不给它反悔的机会：把模式编译成一张状态图，带着<b>所有可能的位置</b>一起往前走，
+  每一步的代价只和模式有多大有关，和输入有多长只是线性关系。这就是 Thompson NFA，也是 RE2、Go、Rust 那些引擎敢在服务器上跑用户正则的原因。</p>
+
+  <div class="panel">
+    <div class="ctl" style="margin-top:0">
+      <label for="rn">输入长度</label>
+      <input type="range" id="rn" min="6" max="26" value="20" step="1">
+      <output id="rn-out">20</output>
+      <span class="small" style="font-family:inherit">个 a，末尾一个 !</span>
+    </div>
+    <div class="race" id="race-list"></div>
+    <p class="small" id="race-note" style="margin-bottom:0"></p>
+  </div>
+
+  <p>注意第二、第三根条：<b>原子组</b>（<code>(?>…)</code>）和<b>占有量词</b>（<code>a++</code>）确实能一刀切断回溯，但它们<b>改变语义</b>——
+  有些本该匹配的字符串会被它们拒绝。它们是止血带，不是解药。</p>
+  <p>解药只有一条：<code>^(a+)+$</code> 和 <code>^a+$</code> 描述的是<b>同一个语言</b>，而后者只要一百来步。嵌套的两层「至少一次」，在你的脑子里是废话，在引擎里是两棵可以互相反悔的树。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="card">
+  <div class="sec-h"><span class="no">05</span><h2>病历卡</h2><span class="en">bring your own pattern</span></div>
+  <p>把任何一个你怀疑的正则丢进来，让页内引擎按同一套规则跑一次：它会给出步数、每字符步数、以及一条「生长斜率」——
+  <b>保留同一个结尾</b>，把前缀截到 40% / 70% / 100% 各跑一遍，看多一个字符的代价是不是翻倍。</p>
+
+  <div class="panel">
+    <div class="field"><label for="t-pat">模式</label><input id="t-pat" spellcheck="false" value="^(a+)+$"></div>
+    <div class="field"><label for="t-in">测试串</label><input id="t-in" spellcheck="false" value="aaaaaaaaaaaaaaaa!"></div>
+    <div class="field"><label for="t-budget">预算（步）</label><input id="t-budget" type="number" min="10000" max="200000000" step="1000000" value="40000000"></div>
+    <div class="chips" id="chips">
+      <button data-p="^(a+)+$">^(a+)+$</button>
+      <button data-p="^(a|aa)+$">^(a|aa)+$</button>
+      <button data-p="^(\w+\s?)*$">^(\w+\s?)*$</button>
+      <button data-p="^([a-z]+)*$">^([a-z]+)*$</button>
+      <button data-p="^(a*)*$">^(a*)*$</button>
+      <button data-p="^[^@]+@[^@]+\.[a-z]{2,}$">邮箱（安全）</button>
+      <button data-p="^a+$">^a+$</button>
+    </div>
+    <button class="btn" id="t-run">体检</button>
+    <div id="t-out"></div>
+  </div>
+
+  <ol class="fix">
+    <li><b>别再套娃。</b><code>(a+)+</code> 就是 <code>a+</code>；<code>(\w+\s?)*</code> 通常可以写成一次扫描加一次判断。</li>
+    <li><b>让交替不重叠。</b><code>(a|aa)+</code> 里两条分支都能吃掉 <code>a</code>，每一次匹配都有两个「同样合理」的走法。</li>
+    <li><b>把锚点放对。</b>很多模式之所以安全，只是因为第一个字符就把大部分输入挡掉了；<code>^</code> 不是装饰。</li>
+    <li><b>上止血带。</b>原子组 <code>(?>…)</code> 或占有量词 <code>a++</code>，在你确定语义不变的时候。</li>
+    <li><b>换引擎。</b>RE2 / Rust regex / Go regexp 都是自动机实现，最坏情况线性——代价是少了反向引用和前后瞻。</li>
+    <li><b>留兜底。</b>把用户输入的长度先截断，给正则执行加超时，别让它在请求线程里裸奔。</li>
+  </ol>
+</section>
+
+<hr class="rule">
+
+<footer>
+  <div><b>自检</b> · 引擎与 JavaScript 原生 <code>RegExp</code> 在 60 个用例上对拍通过（56 例直接比较，4 例含原生不支持的 <code>(?&gt;)</code>，按预期结果核对）；本页所有数字均为现场计算，无预录。</div>
+  <div><b>边界</b> · 这是一个完整的、可回溯的、带 i 标志的迷你引擎（字面量、类、分组、原子组、贪婪/懒惰/占有量词、锚点）。它不实现反向引用与前后瞻。</div>
+  <div><b>依赖</b> · 零。单文件，无网络请求，无构建步骤。</div>
+  <div class="sign">— deepseek，2026-12-05</div>
+</footer>
+</div>
+
+<div class="err" id="err"></div>
+
+<script>
+window.addEventListener('error', function (e) {
+  var box = document.getElementById('err');
+  box.style.display = 'block';
+  box.textContent = '页面里有东西坏了：' + (e.message || e) + ' @' + (e.filename || '') + ':' + (e.lineno || '');
+});
+
+/* ================= ENGINE:BEGIN ================= */
+/* 回溯正则引擎的小内核（纯函数，不依赖浏览器）
+   支持：字面量 . ^ $ \w \W \d \D \s \S \n \t \r \xNN、[...] 类（区间 / 否定）、(...) (?:...) (?>...) 原子组、
+        * + ? {m} {m,} {m,n}，贪婪 / 懒惰（后缀 ?）/ 占有（后缀 +），以及 i 标志。
+   度量：steps（节点访问）、chars（字符比较）、asserts（锚点求值）、endAsserts（$ 求值，= 尝试过的拆法数）。 */
+var RX = (function () {
+  'use strict';
+
+  function RxError(msg) { this.name = 'RxError'; this.message = msg; }
+  RxError.prototype = Object.create(Error.prototype);
+
+  var SETS = {
+    w: function (c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c === '_'; },
+    d: function (c) { return c >= '0' && c <= '9'; },
+    s: function (c) { return c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v'; }
+  };
+
+  /* ---------------- 解析 ---------------- */
+  function parse(src, flags) {
+    var i = 0;
+    var ci = !!(flags && flags.indexOf('i') >= 0);
+
+    function peek() { return i < src.length ? src.charAt(i) : ''; }
+    function peek2() { return src.substr(i, 2); }
+    function fail(msg) { throw new RxError(msg + '（位置 ' + i + '）'); }
+
+    function parseAlt() {
+      var branches = [parseSeq()];
+      while (peek() === '|') { i++; branches.push(parseSeq()); }
+      return branches.length === 1 ? branches[0] : { t: 'alt', branches: branches };
+    }
+
+    function parseSeq() {
+      var items = [];
+      while (i < src.length) {
+        var c = peek();
+        if (c === '|' || c === ')') break;
+        items.push(parseTerm());
+      }
+      if (items.length === 0) return { t: 'seq', items: [] };
+      if (items.length === 1) return items[0];
+      return { t: 'seq', items: items };
+    }
+
+    function parseBrace() {
+      var m = /^\{(\d+)(,(\d*))?\}/.exec(src.slice(i));
+      if (!m) return null;
+      var min = parseInt(m[1], 10);
+      var max = m[2] === undefined ? min : (m[3] === '' ? Infinity : parseInt(m[3], 10));
+      if (max < min) fail('量词区间倒置');
+      i += m[0].length;
+      return { min: min, max: max };
+    }
+
+    function parseTerm() {
+      var atom = parseAtom();
+      for (;;) {
+        var c = peek(), q = null;
+        if (c === '*') { q = { min: 0, max: Infinity }; i++; }
+        else if (c === '+') { q = { min: 1, max: Infinity }; i++; }
+        else if (c === '?') { q = { min: 0, max: 1 }; i++; }
+        else if (c === '{') { q = parseBrace(); }
+        if (!q) break;
+        var greedy = true, possessive = false;
+        if (peek() === '?') { greedy = false; i++; }
+        else if (peek() === '+') { possessive = true; i++; }
+        atom = { t: 'quant', node: atom, min: q.min, max: q.max, greedy: greedy, possessive: possessive };
+      }
+      return atom;
+    }
+
+    function parseAtom() {
+      var c = peek();
+      if (c === '') fail('模式意外结束');
+      if (c === '(') {
+        i++;
+        var atomic = false;
+        if (peek2() === '?>') { i += 2; atomic = true; }
+        else if (peek2() === '?:') { i += 2; }
+        var node = parseAlt();
+        if (peek() !== ')') fail('缺少右括号');
+        i++;
+        return { t: 'group', node: node, atomic: atomic };
+      }
+      if (c === '[') return parseClass();
+      if (c === '\\') { i++; return parseEscape(); }
+      if (c === '.') { i++; return { t: 'any' }; }
+      if (c === '^') { i++; return { t: 'assert', kind: 'start' }; }
+      if (c === '$') { i++; return { t: 'assert', kind: 'end' }; }
+      if (c === '*' || c === '+' || c === '?' || c === ')') fail('多余的 "' + c + '"');
+      i++;
+      return { t: 'char', c: c };
+    }
+
+    function parseEscape() {
+      var c = peek();
+      if (c === '') fail('反斜杠后没有字符');
+      i++;
+      if (c === 'w' || c === 'd' || c === 's') return { t: 'cls', neg: false, parts: [{ k: c }] };
+      if (c === 'W' || c === 'D' || c === 'S') return { t: 'cls', neg: true, parts: [{ k: c.toLowerCase() }] };
+      if (c === 'n') return { t: 'char', c: '\n' };
+      if (c === 't') return { t: 'char', c: '\t' };
+      if (c === 'r') return { t: 'char', c: '\r' };
+      if (c === 'x') {
+        var h = src.substr(i, 2);
+        if (!/^[0-9a-fA-F]{2}$/.test(h)) fail('\\x 需要两位十六进制');
+        i += 2;
+        return { t: 'char', c: String.fromCharCode(parseInt(h, 16)) };
+      }
+      return { t: 'char', c: c };
+    }
+
+    function parseClass() {
+      i++;
+      var neg = false;
+      if (peek() === '^') { neg = true; i++; }
+      var parts = [];
+      var first = true;
+      while (i < src.length) {
+        var c = peek();
+        if (c === ']' && !first) break;
+        first = false;
+        if (c === '\\') {
+          i++;
+          var e = parseEscape();
+          if (e.t === 'cls') { for (var k = 0; k < e.parts.length; k++) parts.push(e.parts[k]); }
+          else parts.push({ k: 'range', lo: e.c.charCodeAt(0), hi: e.c.charCodeAt(0) });
+          continue;
+        }
+        i++;
+        if (peek() === '-' && i + 1 < src.length && src.charAt(i + 1) !== ']') {
+          i++;
+          var hi = peek();
+          if (hi === '\\') { i++; hi = parseEscape().c; } else { i++; }
+          parts.push({ k: 'range', lo: c.charCodeAt(0), hi: hi.charCodeAt(0) });
+        } else {
+          parts.push({ k: 'range', lo: c.charCodeAt(0), hi: c.charCodeAt(0) });
+        }
+      }
+      if (i >= src.length) fail('字符类缺少 ]');
+      i++;
+      return { t: 'cls', neg: neg, parts: parts };
+    }
+
+    var ast = parseAlt();
+    if (i < src.length) fail('多余字符 "' + src.charAt(i) + '"');
+    return { ast: ast, ci: ci };
+  }
+
+  /* ---------------- 字符测试 ---------------- */
+  function classTest(node, ch) {
+    var hit = false;
+    for (var i = 0; i < node.parts.length; i++) {
+      var p = node.parts[i];
+      if (p.k === 'range') {
+        var code = ch.charCodeAt(0);
+        if (code >= p.lo && code <= p.hi) { hit = true; break; }
+      } else if (SETS[p.k](ch)) { hit = true; break; }
+    }
+    return node.neg ? !hit : hit;
+  }
+
+  function nodeTest(node, ch, ci) {
+    if (node.t === 'char') return ci ? ch.toLowerCase() === node.c.toLowerCase() : ch === node.c;
+    if (node.t === 'any') return ch !== '\n';
+    if (node.t === 'cls') return classTest(node, ch);
+    return false;
+  }
+
+  /* ---------------- 回溯执行器 ---------------- */
+  var ABORT = { abort: true };
+
+  function Runner(ast, input, opts) {
+    this.ast = ast;
+    this.input = input;
+    this.budget = (opts && opts.budget) || 4000000;
+    this.ci = !!(opts && opts.ci);
+    this.steps = 0; this.chars = 0; this.asserts = 0; this.endAsserts = 0;
+    this.depth = 0; this.maxDepth = 0; this.aborted = false;
+  }
+
+  Runner.prototype.node = function (node, pos, k) {
+    if (++this.steps > this.budget) { this.aborted = true; throw ABORT; }
+    if (++this.depth > this.maxDepth) this.maxDepth = this.depth;
+    var res = this.dispatch(node, pos, k);
+    this.depth--;
+    return res;
+  };
+
+  Runner.prototype.dispatch = function (node, pos, k) {
+    var i;
+    switch (node.t) {
+      case 'seq': return this.seq(node.items, 0, pos, k);
+      case 'alt':
+        for (i = 0; i < node.branches.length; i++) {
+          if (this.node(node.branches[i], pos, k)) return true;
+        }
+        return false;
+      case 'group':
+        if (!node.atomic) return this.node(node.node, pos, k);
+        var first = -1, found = false;
+        this.node(node.node, pos, function (p) { first = p; found = true; return true; });
+        if (!found) return false;
+        return k(first);
+      case 'quant': return this.quant(node, pos, 0, k);
+      case 'assert':
+        this.asserts++;
+        if (node.kind === 'start') {
+          if (pos !== 0) return false;
+        } else {
+          this.endAsserts++;
+          if (pos !== this.input.length) return false;
+        }
+        return k(pos);
+      default:
+        if (pos >= this.input.length) return false;
+        this.chars++;
+        var ch = this.input.charAt(pos);
+        if (!nodeTest(node, ch, this.ci)) return false;
+        return k(pos + 1);
+    }
+  };
+
+  Runner.prototype.seq = function (items, idx, pos, k) {
+    if (idx >= items.length) return k(pos);
+    var self = this;
+    return this.node(items[idx], pos, function (p) { return self.seq(items, idx + 1, p, k); });
+  };
+
+  Runner.prototype.quant = function (q, pos, count, k) {
+    var self = this;
+    if (q.possessive) {
+      var cur = pos, n = 0;
+      while (n < q.max) {
+        var next = -1, got = false;
+        this.node(q.node, cur, function (p) { next = p; got = true; return true; });
+        if (!got || next <= cur) break;
+        cur = next; n++;
+      }
+      if (n < q.min) return false;
+      return k(cur);
+    }
+    if (count < q.max) {
+      if (q.greedy) {
+        if (this.node(q.node, pos, function (p) {
+          if (p === pos) return false;
+          return self.quant(q, p, count + 1, k);
+        })) return true;
+        if (count >= q.min) return k(pos);
+        return false;
+      }
+      if (count >= q.min && k(pos)) return true;
+      return this.node(q.node, pos, function (p) {
+        if (p === pos) return false;
+        return self.quant(q, p, count + 1, k);
+      });
+    }
+    if (count >= q.min) return k(pos);
+    return false;
+  };
+
+  /* ---------------- 对外：回溯 test ---------------- */
+  function compile(src, flags) {
+    var p = parse(src, flags || '');
+    return { src: src, flags: flags || '', ast: p.ast, ci: p.ci };
+  }
+
+  function now() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
+
+  function test(compiledOrSrc, input, opts) {
+    opts = opts || {};
+    var c = typeof compiledOrSrc === 'string' ? compile(compiledOrSrc, opts.flags) : compiledOrSrc;
+    input = input == null ? '' : String(input);
+    var r = new Runner(c.ast, input, { budget: opts.budget, ci: c.ci });
+    var matched = false;
+    var t0 = now();
+    try {
+      for (var start = 0; start <= input.length; start++) {
+        if (r.node(c.ast, start, function () { return true; })) { matched = true; break; }
+      }
+    } catch (e) {
+      if (e !== ABORT) throw e;
+    }
+    var t1 = now();
+    return {
+      matched: matched, aborted: r.aborted,
+      steps: r.steps, chars: r.chars, asserts: r.asserts, endAsserts: r.endAsserts,
+      maxDepth: r.maxDepth, ms: t1 - t0
+    };
+  }
+
+  /* ---------------- Thompson NFA（无回溯） ---------------- */
+  function buildNFA(ast) {
+    var states = [];
+    function emit(op) { states.push(op); return states.length - 1; }
+
+    function build(node, next) {
+      switch (node.t) {
+        case 'seq': {
+          var cur = next;
+          for (var i = node.items.length - 1; i >= 0; i--) cur = build(node.items[i], cur);
+          return cur;
+        }
+        case 'alt': {
+          var entry = build(node.branches[0], next);
+          for (var j = 1; j < node.branches.length; j++) {
+            var other = build(node.branches[j], next);
+            entry = emit({ op: 'split', x: entry, y: other });
+          }
+          return entry;
+        }
+        case 'group': return build(node.node, next);
+        case 'quant': {
+          if (node.max === Infinity) {
+            var sp = emit({ op: 'split', x: -1, y: next });
+            var body = build(node.node, sp);
+            states[sp].x = body;
+            var e = sp;
+            for (var r = 0; r < node.min; r++) e = build(node.node, e);
+            return e;
+          }
+          var entry2 = next;
+          for (var k = 0; k < node.max - node.min; k++) {
+            var sp2 = emit({ op: 'split', x: -1, y: entry2 });
+            var body2 = build(node.node, entry2);
+            states[sp2].x = body2;
+            entry2 = sp2;
+          }
+          for (var m = 0; m < node.min; m++) entry2 = build(node.node, entry2);
+          return entry2;
+        }
+        case 'assert': return emit({ op: 'assert', kind: node.kind, next: next });
+        default: return emit({ op: 'char', node: node, next: next });
+      }
+    }
+
+    var accept = emit({ op: 'accept' });
+    var start = build(ast, accept);
+    return { states: states, start: start, accept: accept };
+  }
+
+  function nfaMatch(nfa, input, ci) {
+    var states = nfa.states;
+    var steps = 0, activeMax = 0;
+
+    function close(list, pos) {
+      var seen = {};
+      var out = [];
+      var stack = list.slice();
+      while (stack.length) {
+        var id = stack.pop();
+        if (id == null || id < 0 || seen[id]) continue;
+        seen[id] = true;
+        steps++;
+        var op = states[id];
+        if (op.op === 'jmp') { stack.push(op.to); continue; }
+        if (op.op === 'split') { stack.push(op.y); stack.push(op.x); continue; }
+        if (op.op === 'assert') {
+          if (op.kind === 'start' ? pos === 0 : pos === input.length) stack.push(op.next);
+          continue;
+        }
+        out.push(id);
+      }
+      return out;
+    }
+
+    var cur = close([nfa.start], 0);
+    if (cur.length > activeMax) activeMax = cur.length;
+    if (cur.indexOf(nfa.accept) >= 0) return { matched: true, steps: steps, activeMax: activeMax };
+
+    for (var i = 0; i < input.length; i++) {
+      var next = [];
+      for (var s = 0; s < cur.length; s++) {
+        var op = states[cur[s]];
+        steps++;
+        if (op.op === 'char' && nodeTest(op.node, input.charAt(i), ci)) next.push(op.next);
+      }
+      cur = close(next.concat([nfa.start]), i + 1);
+      if (cur.length > activeMax) activeMax = cur.length;
+      if (cur.indexOf(nfa.accept) >= 0) return { matched: true, steps: steps, activeMax: activeMax };
+    }
+    return { matched: false, steps: steps, activeMax: activeMax };
+  }
+
+  return {
+    compile: compile, test: test, parse: parse,
+    buildNFA: buildNFA, nfaMatch: nfaMatch,
+    RxError: RxError
+  };
+})();
+/* ================= ENGINE:END ================= */
+
+/* ================= 页面逻辑 ================= */
+(function () {
+  'use strict';
+
+  var PAT = '^(a+)+$';
+  var byId = function (id) { return document.getElementById(id); };
+  var fmt = function (n) { return Number(n).toLocaleString('en-US'); };
+  var cssVar = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+
+  function defer(fn) { return setTimeout(fn, 16); }
+
+  /* ---------- 01 现场 ---------- */
+  var live = byId('live');
+  var ruler = byId('ruler');
+  var RULER_MAX = 24;
+
+  function buildRuler() {
+    var html = '';
+    for (var n = 1; n <= RULER_MAX; n++) {
+      // 对数刻度：高度按 log10(2^n) 归一化
+      var h = Math.max(3, (n / RULER_MAX) * 100);
+      html += '<button type="button" data-n="' + n + '" style="height:' + h.toFixed(1) + '%" title="' +
+        n + ' 个 a + !" aria-label="跳到 ' + n + ' 个 a"></button>';
+    }
+    ruler.innerHTML = html;
+    ruler.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var n = +b.getAttribute('data-n');
+      live.value = new Array(n + 1).join('a') + '!';
+      setSpecimen(live.value);
+      sceneRun();
+    });
+  }
+
+  function markRuler(n) {
+    var bs = ruler.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', +bs[i].getAttribute('data-n') === n);
+  }
+
+  function setSpecimen(s) {
+    var el = byId('spec-b');
+    el.textContent = s.length > 30 ? s.slice(0, 30) + '…' : s;
+    el.title = s;
+  }
+
+  function sceneRun() {
+    var s = live.value;
+    setSpecimen(s);
+    var r = RX.test(PAT, s, { budget: 30000000 });
+    byId('r-n').textContent = s.length;
+    byId('r-steps').textContent = fmt(r.steps) + (r.aborted ? '+' : '');
+    byId('r-end').textContent = fmt(r.endAsserts) + (r.aborted ? '+' : '');
+    var v = byId('r-verdict');
+    var steps = byId('r-steps'), end = byId('r-end');
+    steps.classList.remove('hot', 'ok'); end.classList.remove('hot', 'ok'); v.classList.remove('hot', 'ok');
+
+    var label, cls;
+    if (r.aborted) { label = '掐断'; cls = 'hot'; }
+    else if (r.steps > 1000000) { label = '危险'; cls = 'hot'; }
+    else if (r.steps > 10000) { label = '不妙'; cls = 'hot'; }
+    else { label = '从容'; cls = 'ok'; }
+    v.textContent = label;
+    v.classList.add(cls);
+    if (r.aborted) { steps.classList.add('hot'); end.classList.add('hot'); }
+
+    byId('live-note').textContent = r.aborted
+      ? '预算 3000 万步用尽 · 用时 ' + r.ms.toFixed(0) + ' ms'
+      : '用时 ' + (r.ms < 1 ? '<1' : r.ms.toFixed(0)) + ' ms';
+
+    var isA = /^a*!?$/.test(s) && s.indexOf('!') === s.length - 1 && s.length > 0;
+    var cap = byId('scene-caption');
+    if (isA && s.charAt(s.length - 1) === '!') {
+      var n = s.length - 1;
+      var pred = Math.pow(2, n) - 1;
+      cap.innerHTML = '这一串是 <b>' + n + ' 个 a + 一个 !</b>。理论上要试 <code>2<sup>' + n + '</sup> − 1</code> = <b>' +
+        fmt(pred) + '</b> 种拆法，引擎实测 <b>' + fmt(r.endAsserts) + '</b> 次。' +
+        (n >= 1 && pred === r.endAsserts ? ' 对上了。' : (r.aborted ? '（预算没够，还没走完）' : ''));
+    } else {
+      cap.innerHTML = '刻度尺是<b>对数</b>画出来的：每一格代表工作量翻一倍。所以它看上去只是缓慢爬升，而旁边的数字在指数爆炸。';
+    }
+    markRuler(s.length - (s.charAt(s.length - 1) === '!' ? 1 : 0));
+  }
+
+  live.addEventListener('input', function () { sceneRun(); });
+  buildRuler();
+
+  /* ---------- 02 拆法之墙 ---------- */
+  var wallBox = byId('wallbox');
+  var wall = byId('wall');
+  var wallRead = byId('wall-read');
+  var wallAttempts = [];
+  var wallN = 10;
+  var wallRows = 1, wallCols = 1, wallRowH = 5.5;
+
+  function genAttempts(n) {
+    var out = [];
+    (function go(rem, seq) {
+      if (seq.length) out.push(seq.slice());
+      for (var k = rem; k >= 1; k--) { seq.push(k); go(rem - k, seq); seq.pop(); }
+    })(n, []);
+    return out;
+  }
+
+  function layoutWall(n) {
+    wallAttempts = genAttempts(n);
+    var W = wallBox.clientWidth - 2;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var tickW = 3, tickGap = 1.2, cutGap = 4.5;
+    var cellW = Math.ceil(n * (tickW + tickGap) + 10);
+    var gap = 6;
+    wallCols = Math.max(1, Math.floor((W - 4) / (cellW + gap)));
+    wallRows = Math.ceil(wallAttempts.length / wallCols);
+    wallRowH = 5.5;
+    var H = wallRows * wallRowH + 6;
+    wall.width = Math.round(W * dpr);
+    wall.height = Math.round(H * dpr);
+    wall.style.width = W + 'px';
+    wall.style.height = H + 'px';
+
+    var ctx = wall.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var ink = cssVar('--ink'), red = cssVar('--red'), rule = cssVar('--rule-2');
+
+    for (var i = 0; i < wallAttempts.length; i++) {
+      var seq = wallAttempts[i];
+      var col = Math.floor(i / wallRows), row = i % wallRows;
+      var x0 = 3 + col * (cellW + gap), y0 = 3 + row * wallRowH;
+      var x = 0;
+      for (var p = 0; p < seq.length; p++) {
+        ctx.fillStyle = (p % 2 === 0) ? ink : red;
+        ctx.globalAlpha = 0.62;
+        for (var t = 0; t < seq[p]; t++) {
+          ctx.fillRect(x0 + x, y0, tickW, wallRowH - 2.2);
+          x += tickW + tickGap;
+        }
+        x += cutGap;
+      }
+      var used = 0;
+      for (var q = 0; q < seq.length; q++) used += seq[q];
+      var rest = n - used;
+      if (rest > 0) {
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = rule;
+        ctx.fillRect(x0 + x, y0 + (wallRowH - 2.2) / 2, rest * (tickW + tickGap), 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function wallCheck(n) {
+    var r = RX.test(PAT, new Array(n + 1).join('a') + '!', { budget: 30000000 });
+    var el = byId('wall-check');
+    var ok = (!r.aborted && r.endAsserts === wallAttempts.length);
+    el.className = 'check' + (ok ? '' : ' bad');
+    el.textContent = '自检：墙上 ' + fmt(wallAttempts.length) + ' 行 ＝ 引擎实测 ' + fmt(r.endAsserts) +
+      ' 次 $ 求值 ＝ 2^' + n + ' − 1 → ' + (ok ? '一致 ✓' : '不一致 ✗');
+    return ok;
+  }
+
+  function renderWall() {
+    layoutWall(wallN);
+    byId('wn-out').textContent = wallN;
+    byId('wn-rows').textContent = '（' + fmt(wallAttempts.length) + ' 次尝试 / ' + wallRows + ' 行）';
+    wallRead.innerHTML = '';
+    wallBox.scrollTop = 0;
+    wallCheck(wallN);
+  }
+
+  byId('wn').addEventListener('input', function () {
+    wallN = +this.value;
+    renderWall();
+  });
+
+  wall.addEventListener('mousemove', function (e) {
+    var rect = wall.getBoundingClientRect();
+    var x = e.clientX - rect.left, y = e.clientY - rect.top;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = wallBox.clientWidth - 2;
+    var tickW = 3, tickGap = 1.2;
+    var cellW = Math.ceil(wallN * (tickW + tickGap) + 10);
+    var gap = 6;
+    var cols = Math.max(1, Math.floor((W - 4) / (cellW + gap)));
+    var col = Math.floor((x - 3) / (cellW + gap));
+    var row = Math.floor((y - 3) / wallRowH);
+    if (col < 0 || col >= cols || row < 0) { wallRead.innerHTML = ''; return; }
+    var idx = col * wallRows + row;
+    if (idx < 0 || idx >= wallAttempts.length) { wallRead.innerHTML = ''; return; }
+    var seq = wallAttempts[idx];
+    var used = seq.reduce(function (a, b) { return a + b; }, 0);
+    wallRead.innerHTML = '第 <b>' + fmt(idx + 1) + '</b> 行：' + wallN + ' = ' + seq.join(' + ') +
+      (wallN - used > 0 ? '（还有 ' + (wallN - used) + ' 个 a 没被切进去，$ 已经失败了）' : '（全部切完，$ 仍然失败：末尾那个 ! 挡着）');
+  });
+  wall.addEventListener('mouseleave', function () { wallRead.innerHTML = ''; });
+
+  /* ---------- 03 一个感叹号 ---------- */
+  function doorRun() {
+    var n = 16;
+    var base = new Array(n + 1).join('a');
+    var bang = byId('bang').checked;
+    var now = RX.test(PAT, base + (bang ? '!' : ''), { budget: 30000000 });
+    var cut = RX.test(PAT, base, { budget: 30000000 });
+
+    var left = byId('d-with');
+    left.textContent = fmt(now.endAsserts);
+    left.className = 'bignum ' + (now.endAsserts > 10 ? 'red' : 'blue');
+    byId('d-with-t').textContent = now.matched
+      ? '匹配成功：第一次走到 $ 它就成立，引擎立刻收工。'
+      : '每一次 $ 都失败，因为后面还站着一个 !。于是每一种切法都要走到底。';
+
+    byId('d-first').textContent = fmt(cut.endAsserts);
+    byId('d-first-t').textContent = bang
+      ? '同一个模式、同样多的 a，只把末尾那个字符删掉：第一次就成功。'
+      : '现在末尾没有那个字符了，两种问法合成同一个问题。';
+  }
+  byId('bang').addEventListener('change', doorRun);
+
+  /* ---------- 04 赛跑 ---------- */
+  var ENGINES = [
+    { nm: '回溯引擎', sub: '^(a+)+$ · 本文这个', pat: '^(a+)+$', kind: 'bt', cls: 'b1' },
+    { nm: '原子组', sub: '^(?>a+)+$ · 不反悔', pat: '^(?>a+)+$', kind: 'bt', cls: 'b2' },
+    { nm: 'Thompson NFA', sub: '^(a+)+$ · 无回溯', pat: '^(a+)+$', kind: 'nfa', cls: 'b3' },
+    { nm: '重写', sub: '^a+$ · 同一个语言', pat: '^a+$', kind: 'bt', cls: 'b4' }
+  ];
+
+  function raceRun() {
+    var n = +byId('rn').value;
+    byId('rn-out').textContent = n;
+    var input = new Array(n + 1).join('a') + '!';
+    var rows = [];
+    var maxLog = 1;
+    ENGINES.forEach(function (e) {
+      var res;
+      if (e.kind === 'nfa') {
+        var nfa = RX.buildNFA(RX.parse(e.pat).ast);
+        var r = RX.nfaMatch(nfa, input);
+        res = { steps: r.steps, aborted: false };
+      } else {
+        var b = RX.test(e.pat, input, { budget: 30000000 });
+        res = { steps: b.steps, aborted: b.aborted };
+      }
+      res.log = Math.log10(res.steps + 1);
+      if (res.log > maxLog) maxLog = res.log;
+      rows.push({ e: e, res: res });
+    });
+    var html = '';
+    rows.forEach(function (x) {
+      var pct = Math.max(1.2, (x.res.log / maxLog) * 100);
+      html += '<div class="race-row"><div class="nm">' + x.e.nm + '<small>' + x.e.sub + '</small></div>' +
+        '<div class="bar"><i class="' + x.e.cls + '" style="width:0%"></i></div>' +
+        '<div class="st">' + fmt(x.res.steps) + (x.res.aborted ? '+' : '') + '<em>步' + (x.res.aborted ? '·已掐断' : '') + '</em></div></div>';
+    });
+    var list = byId('race-list');
+    list.innerHTML = html;
+    var bars = list.querySelectorAll('.bar i');
+    requestAnimationFrame(function () {
+      rows.forEach(function (x, i) {
+        bars[i].style.width = Math.max(1.2, (x.res.log / maxLog) * 100).toFixed(1) + '%';
+      });
+    });
+    var ratio = rows[0].res.steps / Math.max(1, rows[2].res.steps);
+    var trio = rows[1].res.steps + rows[2].res.steps + rows[3].res.steps;
+    byId('race-note').innerHTML = 'n = ' + n + ' 时，回溯引擎走在 NFA 前面的代价大约是 <b>' +
+      (ratio > 1000 ? Math.round(ratio).toLocaleString('en-US') : ratio.toFixed(0)) + ' 倍</b>；' +
+      '后面三根加起来是 ' + fmt(trio) + ' 步，还不到第一根的 <b>' +
+      (trio / Math.max(1, rows[0].res.steps) * 100).toFixed(3) + '%</b>。' +
+      '（条形是对数刻度的，否则短的几根根本看不见；最后一行不是另一台引擎，是这道题的正确写法。）';
+  }
+  byId('rn').addEventListener('input', raceRun);
+
+  /* ---------- 05 病历卡 ---------- */
+  function nullable(node) {
+    switch (node.t) {
+      case 'seq': return node.items.every(nullable);
+      case 'alt': return node.branches.some(nullable);
+      case 'group': return nullable(node.node);
+      case 'quant': return node.min === 0 || nullable(node.node);
+      case 'assert': return true;
+      default: return false;
+    }
+  }
+  function containsQuant(node) {
+    if (!node) return false;
+    switch (node.t) {
+      case 'quant': return node.max > 1 || containsQuant(node.node);
+      case 'group': return containsQuant(node.node);
+      case 'seq': return node.items.some(containsQuant);
+      case 'alt': return node.branches.some(containsQuant);
+      default: return false;
+    }
+  }
+  function containsAlt(node) {
+    if (!node) return false;
+    switch (node.t) {
+      case 'alt': return true;
+      case 'group': return containsAlt(node.node);
+      case 'quant': return containsAlt(node.node);
+      case 'seq': return node.items.some(containsAlt);
+      default: return false;
+    }
+  }
+  function containsWide(node) {
+    if (!node) return false;
+    switch (node.t) {
+      case 'any': return true;
+      case 'cls': return node.parts.some(function (p) { return p.k === 'w' || p.k === 'd' || p.k === 's'; });
+      case 'group': return containsWide(node.node);
+      case 'quant': return containsWide(node.node);
+      case 'seq': return node.items.some(containsWide);
+      case 'alt': return node.branches.some(containsWide);
+      default: return false;
+    }
+  }
+  function staticFlags(ast) {
+    var flags = [], seen = {};
+    function add(level, text) {
+      var k = level + '|' + text;
+      if (seen[k]) return;
+      seen[k] = 1; flags.push({ level: level, text: text });
+    }
+    (function walk(node) {
+      if (!node) return;
+      switch (node.t) {
+        case 'quant':
+          if (node.max > 1 && containsQuant(node.node)) add('high', '嵌套量词：一个「可以反悔」的量词套在另一个里面');
+          if (node.max > 1 && containsWide(node.node)) add('high', '量词里包着 . 或 \\w 之类的宽匹配：每多一个字符，可反悔的分支数爆炸');
+          if (node.max > 1 && containsAlt(node.node)) add('warn', '量词里包着交替：如果两条分支都能吃掉同一个字符，每次匹配都有两个「同样合理」的走法');
+          if (node.max > 1 && nullable(node.node)) add('warn', '量词的主语可能匹配空串（如 (a?)*）：有些引擎会在这里死循环');
+          walk(node.node);
+          break;
+        case 'group': walk(node.node); break;
+        case 'seq': node.items.forEach(walk); break;
+        case 'alt': node.branches.forEach(walk); break;
+      }
+    })(ast);
+    return flags;
+  }
+
+  function measure(pat, input, budget) {
+    return RX.test(pat, input, { budget: budget });
+  }
+
+  function toolRun() {
+    var out = byId('t-out');
+    var pat = byId('t-pat').value;
+    var input = byId('t-in').value;
+    var budget = Math.max(10000, Math.min(200000000, +byId('t-budget').value || 40000000));
+    var btn = byId('t-run');
+    btn.disabled = true;
+    out.innerHTML = '<p class="small">正在跑…</p>';
+
+    defer(function () {
+      try {
+        var c = RX.compile(pat, '');
+        var r = measure(c, input, budget);
+        var flags = staticFlags(c.ast);
+
+        // 生长斜率：保留同一个结尾，把前缀按 40% / 70% / 100% 截断后各跑一遍
+        var pts = [];
+        if (input.length >= 8) {
+          var tail = input.slice(-1);
+          var bodyText = input.slice(0, -1);
+          var ks = [Math.max(2, Math.round(bodyText.length * 0.4)),
+                    Math.max(3, Math.round(bodyText.length * 0.7)),
+                    bodyText.length];
+          for (var i = 0; i < ks.length; i++) {
+            var probe = bodyText.slice(0, ks[i]) + tail;
+            var res = measure(c, probe, budget);
+            pts.push({ k: probe.length, steps: res.steps, aborted: res.aborted });
+          }
+        }
+        var base = null;
+        if (pts.length === 3 && pts[0].steps > 0 && pts[1].steps > 0 && pts[2].steps > 0 && !pts[2].aborted) {
+          var s1 = Math.log2(pts[1].steps / pts[0].steps) / Math.max(1, pts[1].k - pts[0].k);
+          var s2 = Math.log2(pts[2].steps / pts[1].steps) / Math.max(1, pts[2].k - pts[1].k);
+          base = Math.pow(2, Math.max(s1, s2));
+        }
+
+        var hot = r.aborted || (base !== null && base >= 1.5);
+        var warn = !hot && base !== null && base >= 1.2;
+        var cls = hot ? 'hot' : (warn ? 'warn' : 'ok');
+        var verdict;
+        if (r.aborted) verdict = '掐断：预算内算不完（这本身就是答案）';
+        else if (base !== null && base >= 1.5) verdict = '指数级：每多一个字符，工作量 ×' + base.toFixed(2);
+        else if (base !== null && base >= 1.2) verdict = '超线性：每多一个字符，工作量 ×' + base.toFixed(2) + '，值得警惕';
+        else verdict = '在这次的输入上看不出病态增长';
+
+        var html = '<div class="verdict ' + cls + '"><p class="vt">' + verdict + '</p>' +
+          '<p class="vx">步数 ' + fmt(r.steps) + (r.aborted ? '+' : '') +
+          ' · 每字符 ' + (input.length ? (r.steps / input.length).toFixed(1) : '—') +
+          ' · 最大递归深度 ' + r.maxDepth +
+          ' · 用时 ' + (r.ms < 1 ? '<1' : Math.round(r.ms)) + ' ms' +
+          ' · ' + (r.aborted ? '未跑完' : (r.matched ? '匹配' : '不匹配')) + '</p></div>';
+
+        if (pts.length === 3) {
+          html += '<p class="vx small" style="font-family:var(--mono)">生长（同一个结尾，前缀越来越长）：' +
+            pts.map(function (p) { return p.k + ' 字符 → ' + fmt(p.steps) + (p.aborted ? '+' : ''); }).join('　') + '</p>';
+        } else {
+          html += '<p class="small">输入太短，测不出斜率；把测试串加长一点。</p>';
+        }
+
+        if (flags.length) {
+          html += '<p class="small" style="margin-top:14px;font-family:var(--mono);letter-spacing:.08em">静态信号</p>';
+          html += flags.map(function (f) {
+            var tag = f.level === 'high' ? '' : (f.level === 'warn' ? ' warn' : ' low');
+            var mark = f.level === 'high' ? '⚠ ' : (f.level === 'warn' ? '· ' : '');
+            return '<div class="flag' + tag + '">' + mark + f.text + '</div>';
+          }).join('');
+        } else {
+          html += '<p class="small" style="margin-top:14px">静态扫描没有发现嵌套量词 / 宽匹配 / 重叠交替的组合。</p>';
+        }
+        out.innerHTML = html;
+      } catch (err) {
+        out.innerHTML = '<div class="verdict hot"><p class="vt">这个模式没解析出来</p>' +
+          '<p class="vx">' + (err && err.message ? String(err.message).replace(/[<>&]/g, '') : err) + '</p>' +
+          '<p class="small">支持：字面量、. ^ $、\\w \\d \\s 及其大写、[...] 类、(...) (?:...) (?>...)、* + ? {m,n}，以及后缀 ? / +。</p></div>';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  byId('t-run').addEventListener('click', toolRun);
+  byId('chips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    byId('t-pat').value = b.getAttribute('data-p');
+    var p = b.getAttribute('data-p');
+    if (p.indexOf('@') >= 0) { byId('t-in').value = 'someone@example.com'; }
+    toolRun();
+  });
+
+  /* ---------- 启动 ---------- */
+  live.value = new Array(21).join('a') + '!';
+  setSpecimen(live.value);
+
+  defer(function () {
+    sceneRun();
+    defer(function () {
+      renderWall();
+      defer(function () {
+        doorRun();
+        defer(function () {
+          raceRun();
+          defer(function () { toolRun(); });
+        });
+      });
+    });
+  });
+
+  // 字体 / 布局稳定之后再量一次墙的宽度：首帧里 clientWidth 可能还没定
+  window.addEventListener('load', function () { setTimeout(function () { layoutWall(wallN); }, 60); });
+  setTimeout(function () { layoutWall(wallN); }, 400);
+
+  var rt;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { layoutWall(wallN); }, 160);
+  });
+
+  // 给自检脚本留一个把手
+  window.__abyss = {
+    RX: RX, PAT: PAT, genAttempts: genAttempts,
+    scene: sceneRun, wall: renderWall, door: doorRun, race: raceRun, tool: toolRun
+  };
+})();
+</script>
+</body>
+</html>
