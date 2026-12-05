@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>肥皂膜光学干涉仪 · Thin-Film Iridescence Lab</title>
+<style>
+  :root {
+    --bg: #080a0e;
+    --panel: #10141c;
+    --panel-border: #232a38;
+    --brass: #d4a857;
+    --brass-dim: #8a6c36;
+    --text: #e6ebf2;
+    --text-muted: #8b95a8;
+    --accent: #67c3d6;
+    --danger: #d96b6b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: radial-gradient(circle at 38% 45%, #121722 0%, var(--bg) 72%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 22px;
+    border-bottom: 1px solid var(--panel-border);
+    background: rgba(12, 15, 22, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+  }
+
+  .brand .sub {
+    font-size: 12px;
+    color: var(--brass);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.06em;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn {
+    background: #171d29;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    border-color: var(--brass-dim);
+    background: #1e2636;
+  }
+
+  .btn.active {
+    border-color: var(--brass);
+    background: rgba(212, 168, 87, 0.14);
+    color: #f6d99c;
+  }
+
+  .btn.primary {
+    border-color: var(--brass-dim);
+    color: #f6d99c;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 336px;
+    gap: 0;
+    min-height: 0;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    min-height: 540px;
+  }
+
+  .ring-housing {
+    position: relative;
+    width: min(74vh, 580px);
+    height: min(74vh, 580px);
+    border-radius: 50%;
+    padding: 12px;
+    background: linear-gradient(145deg, #2a2f3a, #101319);
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.72),
+      inset 0 1px 2px rgba(255, 255, 255, 0.12),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-housing::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 2px solid rgba(212, 168, 87, 0.35);
+    pointer-events: none;
+  }
+
+  canvas#filmCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+    cursor: crosshair;
+    background: #040507;
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.9);
+  }
+
+  .probe-hud {
+    position: absolute;
+    bottom: 18px;
+    left: 22px;
+    background: rgba(12, 16, 23, 0.86);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+    min-width: 245px;
+  }
+
+  .probe-hud strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .probe-hud .val {
+    color: var(--brass);
+  }
+
+  .hint-pill {
+    position: absolute;
+    top: 18px;
+    left: 22px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: rgba(16, 20, 28, 0.78);
+    border: 1px solid var(--panel-border);
+    padding: 5px 11px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  aside.panel {
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow-y: auto;
+  }
+
+  .section {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 13px;
+  }
+
+  .section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--brass);
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .btn-group.two {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .btn-group .btn {
+    justify-content: center;
+    padding: 7px 6px;
+    font-size: 11.5px;
+  }
+
+  .control-row {
+    margin-bottom: 10px;
+  }
+
+  .control-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .control-label span.num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--accent);
+    font-size: 11.5px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    cursor: pointer;
+    height: 4px;
+  }
+
+  .spectrum-wrap {
+    position: relative;
+    margin-top: 4px;
+  }
+
+  canvas#newtonScale {
+    width: 100%;
+    height: 26px;
+    border-radius: 4px;
+    border: 1px solid var(--panel-border);
+    display: block;
+  }
+
+  .scale-marker {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 32px;
+    background: #ffffff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    pointer-events: none;
+    transform: translateX(-1px);
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  .scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+
+  .toggle-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .toggle-row input {
+    accent-color: var(--brass);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .physics-note {
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 9px 10px;
+  }
+
+  .physics-note code {
+    color: #e9c983;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+  }
+
+  @media (max-width: 920px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+    .ring-housing {
+      width: min(86vw, 440px);
+      height: min(86vw, 440px);
+    }
+    aside.panel {
+      border-left: none;
+      border-top: 1px solid var(--panel-border);
+    }
+    .probe-hud, .hint-pill {
+      position: static;
+      margin-top: 10px;
+      width: 100%;
+      max-width: 440px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>肥皂膜光学干涉仪</h1>
+    <span class="sub">THIN-FILM IRIDESCENCE LAB · n = 1.333</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="audioBtn" title="开启/关闭气流与薄膜泛音声景">声景：关</button>
+    <button class="btn" id="pauseBtn">暂停</button>
+    <button class="btn" id="resetBtn">重吹新膜</button>
+    <button class="btn primary" id="exportBtn">采集标本 PNG</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="hint-pill" id="hintPill">在膜面滑动鼠标：轻吹气流激起干涉漩涡</div>
+    <div class="ring-housing">
+      <canvas id="filmCanvas" width="560" height="560"></canvas>
+    </div>
+    <div class="probe-hud" id="probeHud">
+      <div>光学探针：<strong id="probePos">膜面中心</strong></div>
+      <div>膜厚 d：<span class="val" id="probeThick">— nm</span> · 级次：<span class="val" id="probeOrder">—</span></div>
+      <div>光程差 Δ：<span class="val" id="probeOpd">— nm</span> · 平均膜厚：<span class="val" id="avgThick">— nm</span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="section">
+      <div class="section-title">交互工具 · INTERACTION</div>
+      <div class="btn-group">
+        <button class="btn active" data-tool="blow">微风吹拂</button>
+        <button class="btn" data-tool="drop">滴加皂液</button>
+        <button class="btn" data-tool="needle">细针点触</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">照明光源 · ILLUMINANT</div>
+      <div class="btn-group two">
+        <button class="btn active" data-light="d65">D65 日光</button>
+        <button class="btn" data-light="sodium">钠灯 589nm</button>
+        <button class="btn" data-light="mercury">汞灯三谱线</button>
+        <button class="btn" data-light="tungsten">暖钨丝 3200K</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">物理参数 · PARAMETERS</div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>薄膜倾角（重力排液）</span>
+          <span class="num" id="tiltVal">28°</span>
+        </div>
+        <input type="range" id="tiltSlider" min="0" max="90" value="28">
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>观察入射角 θᵢ（斜视蓝移）</span>
+          <span class="num" id="angleVal">15°</span>
+        </div>
+        <input type="range" id="angleSlider" min="0" max="68" value="15">
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>吹气 / 扰动强度</span>
+          <span class="num" id="forceVal">1.0×</span>
+        </div>
+        <input type="range" id="forceSlider" min="30" max="220" value="100">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>牛顿色序标尺 · NEWTON SERIES</span>
+        <span style="font-size:10px;color:var(--text-muted)">0–1400 nm</span>
+      </div>
+      <div class="spectrum-wrap">
+        <canvas id="newtonScale" width="300" height="26"></canvas>
+        <div class="scale-marker" id="scaleMarker"></div>
+      </div>
+      <div class="scale-ticks">
+        <span>0 (黑膜)</span>
+        <span>350</span>
+        <span>700</span>
+        <span>1050</span>
+        <span>1400 nm</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">光学透视 · DIAGNOSTICS</div>
+      <label class="toggle-row">
+        <span>叠加等厚干涉线（每 100 nm）</span>
+        <input type="checkbox" id="contourToggle">
+      </label>
+      <label class="toggle-row">
+        <span>热毛细边缘羽流（自然对流）</span>
+        <input type="checkbox" id="plumeToggle" checked>
+      </label>
+      <label class="toggle-row">
+        <span>自动微弱排液与补充平衡</span>
+        <input type="checkbox" id="drainToggle" checked>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">物理原理 · OPTICS</div>
+      <div class="physics-note">
+        本实验按 380–780 nm 可见光波长积分 <code>Airy</code> 多光束薄膜反射率，再经 <code>CIE 1931</code> 三刺激值转换至 <code>sRGB</code>：<br>
+        <code>Δ = 2·n·d·cos(θₜ)</code>（叠加空气-水界面半波损失）。当 <code>d &lt; 15 nm</code> 时形成几乎不反光的“牛顿黑膜”；切换至 <code>589 nm</code> 单色钠灯可观察纯粹的明暗等厚条纹。
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. 物理光学引擎：CIE 1931 光谱拟合 + Airy 薄膜反射率 + 光源积分 LUT
+  // =========================================================================
+  const N_WATER = 1.333;
+  const MAX_THICKNESS_NM = 1400;
+  const LUT_SIZE = 2048;
+
+  // Wyman, Sloan, Shirley (2013) 解析高斯拟合 CIE 1931 2° 观察者函数
+  function cieX(wl) {
+    const t1 = (wl - 442.0) * ((wl < 442.0) ? 0.0624 : 0.0374);
+    const t2 = (wl - 599.8) * ((wl < 599.8) ? 0.0264 : 0.0323);
+    const t3 = (wl - 501.1) * ((wl < 501.1) ? 0.0490 : 0.0382);
+    return 0.362 * Math.exp(-0.5 * t1 * t1) + 1.056 * Math.exp(-0.5 * t2 * t2) - 0.065 * Math.exp(-0.5 * t3 * t3);
+  }
+  function cieY(wl) {
+    const t1 = (wl - 568.8) * ((wl < 568.8) ? 0.0213 : 0.0247);
+    const t2 = (wl - 530.9) * ((wl < 530.9) ? 0.0613 : 0.0322);
+    return 0.821 * Math.exp(-0.5 * t1 * t1) + 0.286 * Math.exp(-0.5 * t2 * t2);
+  }
+  function cieZ(wl) {
+    const t1 = (wl - 437.0) * ((wl < 437.0) ? 0.0845 : 0.0278);
+    const t2 = (wl - 459.0) * ((wl < 459.0) ? 0.0385 : 0.0725);
+    return 1.217 * Math.exp(-0.5 * t1 * t1) + 0.681 * Math.exp(-0.5 * t2 * t2);
+  }
+
+  function planck(wlNm, tempK) {
+    const wl = wlNm * 1e-9;
+    const c1 = 3.7418e-16;
+    const c2 = 1.4388e-2;
+    return c1 / (Math.pow(wl, 5) * (Math.exp(c2 / (wl * tempK)) - 1.0));
+  }
+
+  function illuminantPower(wl, mode) {
+    if (mode === "d65") {
+      // D65 近似（6504K 黑体叠加轻微短波修正）
+      return planck(wl, 6504) * (1.0 - 0.08 * Math.exp(-Math.pow((wl - 460) / 45, 2)));
+    }
+    if (mode === "tungsten") {
+      return planck(wl, 3200);
+    }
+    if (mode === "sodium") {
+      // 589.3 nm 钠双线窄带高斯
+      return Math.exp(-0.5 * Math.pow((wl - 589.3) / 3.2, 2));
+    }
+    if (mode === "mercury") {
+      // 汞灯三条特征谱线：435.8 nm (蓝紫), 546.1 nm (绿), 577.9 nm (黄)
+      return (
+        0.95 * Math.exp(-0.5 * Math.pow((wl - 435.8) / 4.0, 2)) +
+        1.15 * Math.exp(-0.5 * Math.pow((wl - 546.1) / 4.0, 2)) +
+        0.85 * Math.exp(-0.5 * Math.pow((wl - 577.9) / 4.0, 2))
+      );
+    }
+    return 1.0;
+  }
+
+  function srgbGamma(c) {
+    if (c <= 0) return 0;
+    if (c >= 1) return 1;
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  }
+
+  const colorLUT = new Uint32Array(LUT_SIZE);
+  const colorRGB = new Uint8Array(LUT_SIZE * 3);
+
+  function computeReflectanceR0(thetaIDeg) {
+    const ti = (thetaIDeg * Math.PI) / 180;
+    const sinTi = Math.sin(ti);
+    const cosTi = Math.cos(ti);
+    const sinTt = sinTi / N_WATER;
+    const cosTt = Math.sqrt(Math.max(1e-6, 1 - sinTt * sinTt));
+    const rs = (cosTi - N_WATER * cosTt) / (cosTi + N_WATER * cosTt);
+    const rp = (N_WATER * cosTi - cosTt) / (N_WATER * cosTi + cosTt);
+    const R0 = 0.5 * (rs * rs + rp * rp);
+    return { R0, cosTt };
+  }
+
+  function buildColorLUT(thetaIDeg, lightMode) {
+    const { R0, cosTt } = computeReflectanceR0(thetaIDeg);
+    const wavelengths = [];
+    const wx = [], wy = [], wz = [];
+    let normY = 0;
+
+    for (let wl = 380; wl <= 780; wl += 5) {
+      const p = illuminantPower(wl, lightMode);
+      const x = cieX(wl) * p;
+      const y = cieY(wl) * p;
+      const z = cieZ(wl) * p;
+      wavelengths.push(wl);
+      wx.push(x);
+      wy.push(y);
+      wz.push(z);
+      normY += y;
+    }
+
+    // 最大物理反射率：4*R0/(1+R0)^2；为让暗室中的肥皂膜色彩饱满且不失真，做统一光学增益
+    const maxR = (4 * R0) / Math.pow(1 + R0, 2);
+    const gain = 0.92 / Math.max(0.08, maxR);
+    const denom = normY > 0 ? normY : 1;
+
+    for (let i = 0; i < LUT_SIZE; i++) {
+      const d = (i / (LUT_SIZE - 1)) * MAX_THICKNESS_NM;
+      let X = 0, Y = 0, Z = 0;
+
+      for (let k = 0; k < wavelengths.length; k++) {
+        const phase = (2 * Math.PI * N_WATER * d * cosTt) / wavelengths[k];
+        const s = Math.sin(phase);
+        const s2 = s * s;
+        const R = (4 * R0 * s2) / ((1 - R0) * (1 - R0) + 4 * R0 * s2);
+        const rScaled = R * gain;
+        X += rScaled * wx[k];
+        Y += rScaled * wy[k];
+        Z += rScaled * wz[k];
+      }
+
+      X /= denom;
+      Y /= denom;
+      Z /= denom;
+
+      // CIE XYZ -> Linear sRGB (D65)
+      let r =  3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z;
+      let g = -0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z;
+      let b =  0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z;
+
+      // 保持色相的柔和色域裁剪
+      const minC = Math.min(r, g, b);
+      if (minC < 0) {
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const t = luma / (luma - minC + 1e-6);
+        r = luma + t * (r - luma);
+        g = luma + t * (g - luma);
+        b = luma + t * (b - luma);
+      }
+
+      const maxC = Math.max(r, g, b);
+      if (maxC > 1) {
+        r /= maxC;
+        g /= maxC;
+        b /= maxC;
+      }
+
+      const R8 = Math.round(srgbGamma(r) * 255);
+      const G8 = Math.round(srgbGamma(g) * 255);
+      const B8 = Math.round(srgbGamma(b) * 255);
+
+      colorRGB[i * 3] = R8;
+      colorRGB[i * 3 + 1] = G8;
+      colorRGB[i * 3 + 2] = B8;
+      // 小端序 ABGR 写入 Uint32Array
+      colorLUT[i] = (255 << 24) | (B8 << 16) | (G8 << 8) | R8;
+    }
+
+    drawNewtonScale();
+  }
+
+  // =========================================================================
+  // 2. 2D 肥皂膜流体与厚度演化场（半拉格朗日平流 + 散度投影 + 涡量增强）
+  // =========================================================================
+  const GRID = 240;
+  const N = GRID * GRID;
+  const mask = new Uint8Array(N); // 1 = 金属环内部液膜
+
+  let u = new Float32Array(N);
+  let v = new Float32Array(N);
+  let uTmp = new Float32Array(N);
+  let vTmp = new Float32Array(N);
+  let div = new Float32Array(N);
+  let prs = new Float32Array(N);
+  let curl = new Float32Array(N);
+
+  let h = new Float32Array(N);     // 膜厚 (nm)
+  let hTmp = new Float32Array(N);
+
+  const CX = (GRID - 1) * 0.5;
+  const CY = (GRID - 1) * 0.5;
+  const RADIUS = GRID * 0.485;
+
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      const dx = x - CX;
+      const dy = y - CY;
+      mask[y * GRID + x] = (dx * dx + dy * dy <= RADIUS * RADIUS) ? 1 : 0;
+    }
+  }
+
+  function initSoapFilm() {
+    u.fill(0);
+    v.fill(0);
+    prs.fill(0);
+    // 初始厚度：从上到下呈柔和楔形渐变，并带两道初始涡旋扰动
+    for (let y = 0; y < GRID; y++) {
+      const ny = (y - CY) / RADIUS;
+      for (let x = 0; x < GRID; x++) {
+        const idx = y * GRID + x;
+        if (!mask[idx]) {
+          h[idx] = 0;
+          continue;
+        }
+        const nx = (x - CX) / RADIUS;
+        const r = Math.sqrt(nx * nx + ny * ny);
+        const swirl = 75 * Math.sin(nx * 4.2 + ny * 2.1) + 45 * Math.cos(nx * 2.5 - ny * 4.6);
+        const base = 360 + ny * 210 + (r * r) * 140 + swirl;
+        h[idx] = Math.max(40, Math.min(1200, base));
+
+        // 注入一点轻柔初始旋流，让开场画面自带缓慢呼吸流动
+        u[idx] = -ny * 0.45 + 0.25 * Math.sin(ny * 3.0);
+        v[idx] = nx * 0.45 + 0.25 * Math.cos(nx * 3.0);
+      }
+    }
+  }
+
+  function sampleBilinear(field, x, y) {
+    const x0 = Math.max(0, Math.min(GRID - 2, x | 0));
+    const y0 = Math.max(0, Math.min(GRID - 2, y | 0));
+    const sx = Math.max(0, Math.min(1, x - x0));
+    const sy = Math.max(0, Math.min(1, y - y0));
+    const i00 = y0 * GRID + x0;
+    const i10 = i00 + 1;
+    const i01 = i00 + GRID;
+    const i11 = i01 + 1;
+    return (
+      (field[i00] * (1 - sx) + field[i10] * sx) * (1 - sy) +
+      (field[i01] * (1 - sx) + field[i11] * sx) * sy
+    );
+  }
+
+  function stepFluid(dt, state) {
+    // 1. 涡量增强（Vorticity Confinement），保留涡旋细节
+    for (let y = 1; y < GRID - 1; y++) {
+      const row = y * GRID;
+      for (let x = 1; x < GRID - 1; x++) {
+        const i = row + x;
+        if (!mask[i]) { curl[i] = 0; continue; }
+        const dvdx = 0.5 * (v[i + 1] - v[i - 1]);
+        const dudy = 0.5 * (u[i + GRID] - u[i - GRID]);
+        curl[i] = dvdx - dudy;
+      }
+    }
+
+    const vortStrength = 0.28;
+    for (let y = 2; y < GRID - 2; y++) {
+      const row = y * GRID;
+      for (let x = 2; x < GRID - 2; x++) {
+        const i = row + x;
+        if (!mask[i]) continue;
+        const dwDx = 0.5 * (Math.abs(curl[i + 1]) - Math.abs(curl[i - 1]));
+        const dwDy = 0.5 * (Math.abs(curl[i + GRID]) - Math.abs(curl[i - GRID]));
+        const len = Math.hypot(dwDx, dwDy) + 1e-5;
+        const nx = dwDx / len;
+        const ny = dwDy / len;
+        u[i] += dt * vortStrength * (ny * curl[i]);
+        v[i] += dt * vortStrength * (-nx * curl[i]);
+      }
+    }
+
+    // 2. 重力与边缘热毛细羽流（让膜面有生命力）
+    const sinTilt = Math.sin((state.tiltDeg * Math.PI) / 180);
+    const time = performance.now() * 0.001;
+    for (let y = 2; y < GRID - 2; y++) {
+      const row = y * GRID;
+      for (let x = 2; x < GRID - 2; x++) {
+        const i = row + x;
+        if (!mask[i]) continue;
+
+        // 重力浮力：较厚的区域更重，向 +y 下沉
+        if (state.enableDrain && sinTilt > 0.01) {
+          const dh = (h[i] - 320) * 0.00042 * sinTilt;
+          v[i] += dh * dt;
+        }
+
+        // 边缘热毛细羽流：底部或侧边偶尔冒出彩色小涡流
+        if (state.enablePlumes) {
+          const dx = (x - CX) / RADIUS;
+          const dy = (y - CY) / RADIUS;
+          const r2 = dx * dx + dy * dy;
+          if (r2 > 0.72 && r2 < 0.94) {
+            const wave = Math.sin(dx * 9.0 + time * 1.4) * Math.cos(dy * 7.0 - time * 1.1);
+            if (wave > 0.65) {
+              v[i] -= 0.045 * dt * wave;
+              u[i] += 0.025 * dt * Math.sin(time * 2.1 + x * 0.2);
+            }
+          }
+        }
+      }
+    }
+
+    // 3. 速度场半拉格朗日平流 + 粘性阻尼
+    const damp = 0.986;
+    for (let y = 1; y < GRID - 1; y++) {
+      const row = y * GRID;
+      for (let x = 1; x < GRID - 1; x++) {
+        const i = row + x;
+        if (!mask[i]) { uTmp[i] = 0; vTmp[i] = 0; continue; }
+        const px = x - u[i] * dt * 18;
+        const py = y - v[i] * dt * 18;
+        uTmp[i] = sampleBilinear(u, px, py) * damp;
+        vTmp[i] = sampleBilinear(v, px, py) * damp;
+      }
+    }
+    [u, uTmp] = [uTmp, u];
+    [v, vTmp] = [vTmp, v];
+
+    // 4. 不可压缩投影（4 次松弛迭代）
+    for (let y = 1; y < GRID - 1; y++) {
+      const row = y * GRID;
+      for (let x = 1; x < GRID - 1; x++) {
+        const i = row + x;
+        if (!mask[i]) { div[i] = 0; prs[i] = 0; continue; }
+        div[i] = -0.5 * ((u[i + 1] - u[i - 1]) + (v[i + GRID] - v[i - GRID]));
+        prs[i] = 0;
+      }
+    }
+
+    for (let iter = 0; iter < 5; iter++) {
+      for (let y = 1; y < GRID - 1; y++) {
+        const row = y * GRID;
+        for (let x = 1; x < GRID - 1; x++) {
+          const i = row + x;
+          if (!mask[i]) continue;
+          prs[i] = (div[i] + prs[i - 1] + prs[i + 1] + prs[i - GRID] + prs[i + GRID]) * 0.25;
+        }
+      }
+    }
+
+    for (let y = 1; y < GRID - 1; y++) {
+      const row = y * GRID;
+      for (let x = 1; x < GRID - 1; x++) {
+        const i = row + x;
+        if (!mask[i]) { u[i] = 0; v[i] = 0; continue; }
+        u[i] -= 0.5 * (prs[i + 1] - prs[i - 1]);
+        v[i] -= 0.5 * (prs[i + GRID] - prs[i - GRID]);
+      }
+    }
+
+    // 5. 厚度场平流 + 轻微分子扩散 + 重力排液（边缘保留补充液）
+    let sumH = 0;
+    let countH = 0;
+    let fluxEnergy = 0;
+
+    for (let y = 1; y < GRID - 1; y++) {
+      const row = y * GRID;
+      for (let x = 1; x < GRID - 1; x++) {
+        const i = row + x;
+        if (!mask[i]) { hTmp[i] = 0; continue; }
+        const px = x - u[i] * dt * 18;
+        const py = y - v[i] * dt * 18;
+        let val = sampleBilinear(h, px, py);
+
+        // 极轻微扩散保持色带顺滑
+        const avgN = 0.25 * (h[i - 1] + h[i + 1] + h[i - GRID] + h[i + GRID]);
+        val = val * 0.996 + avgN * 0.004;
+
+        // 重力排液导致顶部缓慢变薄、底部缓慢增厚
+        if (state.enableDrain && sinTilt > 0.01) {
+          const ny = (y - CY) / RADIUS;
+          val += ny * 0.22 * sinTilt * dt;
+        }
+
+        // 金属环边缘润湿补充（避免环边干裂）
+        const dx = x - CX;
+        const dy = y - CY;
+        if (dx * dx + dy * dy > (RADIUS - 3.5) * (RADIUS - 3.5)) {
+          val = val * 0.96 + 560 * 0.04;
+        }
+
+        val = Math.max(4, Math.min(MAX_THICKNESS_NM, val));
+        fluxEnergy += Math.abs(val - h[i]);
+        hTmp[i] = val;
+        sumH += val;
+        countH++;
+      }
+    }
+    [h, hTmp] = [hTmp, h];
+
+    state.avgThickness = countH > 0 ? sumH / countH : 0;
+    state.fluxEnergy = countH > 0 ? fluxEnergy / countH : 0;
+  }
+
+  // =========================================================================
+  // 3. 渲染管线（LUT 查表 + 双线性平滑放大 + 等厚线叠加）
+  // =========================================================================
+  const filmCanvas = document.getElementById("filmCanvas");
+  const filmCtx = filmCanvas.getContext("2d");
+  const offCanvas = document.createElement("canvas");
+  offCanvas.width = GRID;
+  offCanvas.height = GRID;
+  const offCtx = offCanvas.getContext("2d");
+  const offImg = offCtx.createImageData(GRID, GRID);
+  const offPixels32 = new Uint32Array(offImg.data.buffer);
+
+  const scaleCanvas = document.getElementById("newtonScale");
+  const scaleCtx = scaleCanvas.getContext("2d");
+
+  function drawNewtonScale() {
+    const w = scaleCanvas.width;
+    const hgt = scaleCanvas.height;
+    const img = scaleCtx.createImageData(w, hgt);
+    for (let x = 0; x < w; x++) {
+      const idx = Math.round((x / (w - 1)) * (LUT_SIZE - 1));
+      const r = colorRGB[idx * 3];
+      const g = colorRGB[idx * 3 + 1];
+      const b = colorRGB[idx * 3 + 2];
+      for (let y = 0; y < hgt; y++) {
+        const p = (y * w + x) * 4;
+        img.data[p] = r;
+        img.data[p + 1] = g;
+        img.data[p + 2] = b;
+        img.data[p + 3] = 255;
+      }
+    }
+    scaleCtx.putImageData(img, 0, 0);
+  }
+
+  function renderFilm(state) {
+    const lutScale = (LUT_SIZE - 1) / MAX_THICKNESS_NM;
+    const showContours = state.showContours;
+
+    for (let y = 0; y < GRID; y++) {
+      const row = y * GRID;
+      for (let x = 0; x < GRID; x++) {
+        const i = row + x;
+        if (!mask[i]) {
+          offPixels32[i] = 0xFF07080B;
+          continue;
+        }
+        const thick = h[i];
+        const li = Math.max(0, Math.min(LUT_SIZE - 1, (thick * lutScale) | 0));
+        let col = colorLUT[li];
+
+        if (showContours && x > 0 && y > 0 && x < GRID - 1 && y < GRID - 1) {
+          const b0 = (thick / 100) | 0;
+          const bx = (h[i + 1] / 100) | 0;
+          const by = (h[i + GRID] / 100) | 0;
+          if (b0 !== bx || b0 !== by) {
+            // 叠加细微暗金等厚线
+            col = 0xFF52C8E8;
+          }
+        }
+        offPixels32[i] = col;
+      }
+    }
+
+    offCtx.putImageData(offImg, 0, 0);
+
+    filmCtx.clearRect(0, 0, filmCanvas.width, filmCanvas.height);
+    filmCtx.imageSmoothingEnabled = true;
+    filmCtx.imageSmoothingQuality = "high";
+    filmCtx.drawImage(offCanvas, 0, 0, filmCanvas.width, filmCanvas.height);
+
+    // 暗室球面微弱高光反射（增加液膜立体质感）
+    const grad = filmCtx.createRadialGradient(
+      filmCanvas.width * 0.34,
+      filmCanvas.height * 0.28,
+      10,
+      filmCanvas.width * 0.5,
+      filmCanvas.height * 0.5,
+      filmCanvas.width * 0.52
+    );
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.06)");
+    grad.addColorStop(0.55, "rgba(255, 255, 255, 0.0)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0.32)");
+    filmCtx.fillStyle = grad;
+    filmCtx.beginPath();
+    filmCtx.arc(filmCanvas.width * 0.5, filmCanvas.height * 0.5, filmCanvas.width * 0.5, 0, Math.PI * 2);
+    filmCtx.fill();
+  }
+
+  // =========================================================================
+  // 4. Web Audio 声景：气流微风 + 膜厚共振玻璃泛音
+  // =========================================================================
+  const audio = {
+    ctx: null,
+    enabled: false,
+    windGain: null,
+    windFilter: null,
+    harmGain: null,
+    osc1: null,
+    osc2: null,
+    windEnergy: 0
+  };
+
+  function toggleAudio() {
+    if (!audio.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      audio.ctx = ctx;
+
+      // 粉红/白噪声 -> 带通滤波器 -> 微风声
+      const bufSize = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + w * 0.0990460;
+        b1 = 0.96300 * b1 + w * 0.2965164;
+        b2 = 0.57000 * b2 + w * 1.0526913;
+        data[i] = (b0 + b1 + b2 + w * 0.1848) * 0.12;
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 520;
+      filter.Q.value = 1.6;
+
+      const wGain = ctx.createGain();
+      wGain.gain.value = 0;
+
+      noise.connect(filter);
+      filter.connect(wGain);
+      wGain.connect(ctx.destination);
+      noise.start();
+
+      // 双纯正弦玻璃泛音（随平均膜厚与流动活跃度轻轻呼吸）
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = "sine";
+      osc2.type = "sine";
+      osc1.frequency.value = 293.66; // D4
+      osc2.frequency.value = 440.0;  // A4
+
+      const hGain = ctx.createGain();
+      hGain.gain.value = 0;
+
+      osc1.connect(hGain);
+      osc2.connect(hGain);
+      hGain.connect(ctx.destination);
+      osc1.start();
+      osc2.start();
+
+      audio.windFilter = filter;
+      audio.windGain = wGain;
+      audio.harmGain = hGain;
+      audio.osc1 = osc1;
+      audio.osc2 = osc2;
+    }
+
+    audio.enabled = !audio.enabled;
+    if (audio.enabled && audio.ctx.state === "suspended") {
+      audio.ctx.resume();
+    }
+    if (!audio.enabled && audio.ctx) {
+      const now = audio.ctx.currentTime;
+      audio.windGain.gain.setTargetAtTime(0, now, 0.08);
+      audio.harmGain.gain.setTargetAtTime(0, now, 0.08);
+    }
+    document.getElementById("audioBtn").textContent = audio.enabled ? "声景：开" : "声景：关";
+    document.getElementById("audioBtn").classList.toggle("active", audio.enabled);
+  }
+
+  function updateAudio(state) {
+    if (!audio.enabled || !audio.ctx) return;
+    const now = audio.ctx.currentTime;
+
+    audio.windEnergy *= 0.88;
+    const wTarget = Math.min(0.18, audio.windEnergy * 0.045);
+    audio.windGain.gain.setTargetAtTime(wTarget, now, 0.06);
+    audio.windFilter.frequency.setTargetAtTime(380 + Math.min(1400, audio.windEnergy * 260), now, 0.08);
+
+    // 膜厚越高，基频越低沉；膜越薄，泛音越清亮
+    const normThick = Math.max(0.05, Math.min(1, state.avgThickness / 900));
+    const baseFreq = 520 - normThick * 260;
+    audio.osc1.frequency.setTargetAtTime(baseFreq, now, 0.25);
+    audio.osc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.25);
+
+    const hTarget = Math.min(0.032, 0.004 + state.fluxEnergy * 0.018);
+    audio.harmGain.gain.setTargetAtTime(hTarget, now, 0.2);
+  }
+
+  // =========================================================================
+  // 5. 交互控制与光学探针
+  // =========================================================================
+  const state = {
+    tool: "blow",
+    light: "d65",
+    tiltDeg: 28,
+    angleDeg: 15,
+    force: 1.0,
+    showContours: false,
+    enablePlumes: true,
+    enableDrain: true,
+    paused: false,
+    avgThickness: 380,
+    fluxEnergy: 0,
+    hoverGridX: (GRID / 2) | 0,
+    hoverGridY: (GRID / 2) | 0,
+    hovering: false
+  };
+
+  let pointerDown = false;
+  let lastGX = null;
+  let lastGY = null;
+
+  function canvasToGrid(clientX, clientY) {
+    const rect = filmCanvas.getBoundingClientRect();
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = (clientY - rect.top) / rect.height;
+    return {
+      gx: Math.max(1, Math.min(GRID - 2, nx * GRID)),
+      gy: Math.max(1, Math.min(GRID - 2, ny * GRID))
+    };
+  }
+
+  function applyInteraction(gx, gy, dx, dy) {
+    const rad = state.tool === "blow" ? 15 : (state.tool === "drop" ? 11 : 6);
+    const r2Max = rad * rad;
+    const ix0 = Math.max(2, Math.floor(gx - rad));
+    const ix1 = Math.min(GRID - 3, Math.ceil(gx + rad));
+    const iy0 = Math.max(2, Math.floor(gy - rad));
+    const iy1 = Math.min(GRID - 3, Math.ceil(gy + rad));
+
+    for (let y = iy0; y <= iy1; y++) {
+      for (let x = ix0; x <= ix1; x++) {
+        const i = y * GRID + x;
+        if (!mask[i]) continue;
+        const ddx = x - gx;
+        const ddy = y - gy;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 > r2Max) continue;
+        const falloff = Math.exp(-d2 / (r2Max * 0.35));
+
+        if (state.tool === "blow") {
+          u[i] += dx * 0.24 * state.force * falloff;
+          v[i] += dy * 0.24 * state.force * falloff;
+          h[i] = Math.max(6, h[i] - 0.65 * state.force * falloff);
+        } else if (state.tool === "drop") {
+          h[i] = Math.min(MAX_THICKNESS_NM, h[i] + 22 * state.force * falloff);
+          // 液滴向外推开微弱径向流
+          const len = Math.sqrt(d2) + 0.5;
+          u[i] += (ddx / len) * 0.35 * falloff;
+          v[i] += (ddy / len) * 0.35 * falloff;
+        } else if (state.tool === "needle") {
+          h[i] = Math.max(5, h[i] * (1 - 0.35 * falloff));
+          u[i] += dx * 0.08 * falloff;
+          v[i] += dy * 0.08 * falloff;
+        }
+      }
+    }
+
+    audio.windEnergy = Math.min(5.0, audio.windEnergy + Math.hypot(dx, dy) * 0.14 * state.force);
+  }
+
+  filmCanvas.addEventListener("pointerdown", (e) => {
+    pointerDown = true;
+    const { gx, gy } = canvasToGrid(e.clientX, e.clientY);
+    lastGX = gx;
+    lastGY = gy;
+    applyInteraction(gx, gy, 0.5, 0.5);
+  });
+
+  window.addEventListener("pointerup", () => {
+    pointerDown = false;
+    lastGX = null;
+    lastGY = null;
+  });
+
+  filmCanvas.addEventListener("pointermove", (e) => {
+    const { gx, gy } = canvasToGrid(e.clientX, e.clientY);
+    state.hoverGridX = Math.round(gx);
+    state.hoverGridY = Math.round(gy);
+    state.hovering = true;
+
+    if (pointerDown || state.tool === "blow") {
+      const dx = lastGX !== null ? (gx - lastGX) : 0;
+      const dy = lastGY !== null ? (gy - lastGY) : 0;
+      if (pointerDown || Math.hypot(dx, dy) > 0.3) {
+        const mult = pointerDown ? 1.0 : 0.42;
+        applyInteraction(gx, gy, dx * mult, dy * mult);
+      }
+    }
+    lastGX = gx;
+    lastGY = gy;
+  });
+
+  filmCanvas.addEventListener("pointerleave", () => {
+    state.hovering = false;
+    lastGX = null;
+    lastGY = null;
+  });
+
+  function updateProbeHUD() {
+    const gx = state.hovering ? state.hoverGridX : (GRID / 2) | 0;
+    const gy = state.hovering ? state.hoverGridY : (GRID / 2) | 0;
+    const idx = gy * GRID + gx;
+    const thick = mask[idx] ? h[idx] : state.avgThickness;
+    const { cosTt } = computeReflectanceR0(state.angleDeg);
+    const opd = 2 * N_WATER * thick * cosTt;
+    const order = opd / 550; // 以人眼最敏感波长 550 nm 估算干涉级次
+
+    document.getElementById("probePos").textContent = state.hovering
+      ? `(${gx - (GRID / 2 | 0)}, ${gy - (GRID / 2 | 0)})`
+      : "膜面中心";
+    document.getElementById("probeThick").textContent = `${thick.toFixed(0)} nm`;
+    document.getElementById("probeOrder").textContent =
+      thick < 15 ? "牛顿黑膜" : `第 ${Math.max(1, Math.ceil(order))} 级`;
+    document.getElementById("probeOpd").textContent = `${opd.toFixed(0)} nm`;
+    document.getElementById("avgThick").textContent = `${state.avgThickness.toFixed(0)} nm`;
+
+    const marker = document.getElementById("scaleMarker");
+    const pct = Math.max(0, Math.min(100, (thick / MAX_THICKNESS_NM) * 100));
+    marker.style.left = `${pct}%`;
+    marker.style.opacity = "1";
+  }
+
+  // UI 事件绑定
+  document.querySelectorAll("[data-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-tool]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.tool = btn.dataset.tool;
+      const hints = {
+        blow: "在膜面滑动鼠标：轻吹气流激起干涉漩涡",
+        drop: "点击或拖拽：滴加肥皂液，观察彩虹扩散波纹",
+        needle: "点击或划过：细针局部抽薄，切出银膜与牛顿黑膜"
+      };
+      document.getElementById("hintPill").textContent = hints[state.tool];
+    });
+  });
+
+  document.querySelectorAll("[data-light]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-light]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.light = btn.dataset.light;
+      buildColorLUT(state.angleDeg, state.light);
+    });
+  });
+
+  document.getElementById("tiltSlider").addEventListener("input", (e) => {
+    state.tiltDeg = Number(e.target.value);
+    document.getElementById("tiltVal").textContent = `${state.tiltDeg}°`;
+  });
+
+  document.getElementById("angleSlider").addEventListener("input", (e) => {
+    state.angleDeg = Number(e.target.value);
+    document.getElementById("angleVal").textContent = `${state.angleDeg}°`;
+    buildColorLUT(state.angleDeg, state.light);
+  });
+
+  document.getElementById("forceSlider").addEventListener("input", (e) => {
+    state.force = Number(e.target.value) / 100;
+    document.getElementById("forceVal").textContent = `${state.force.toFixed(1)}×`;
+  });
+
+  document.getElementById("contourToggle").addEventListener("change", (e) => {
+    state.showContours = e.target.checked;
+  });
+  document.getElementById("plumeToggle").addEventListener("change", (e) => {
+    state.enablePlumes = e.target.checked;
+  });
+  document.getElementById("drainToggle").addEventListener("change", (e) => {
+    state.enableDrain = e.target.checked;
+  });
+
+  document.getElementById("audioBtn").addEventListener("click", toggleAudio);
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? "继续" : "暂停";
+    e.target.classList.toggle("active", state.paused);
+  });
+  document.getElementById("resetBtn").addEventListener("click", initSoapFilm);
+
+  // 采集标本 PNG（带暗室相框、实验铭牌与牛顿色阶条）
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    const out = document.createElement("canvas");
+    out.width = 760;
+    out.height = 920;
+    const ctx = out.getContext("2d");
+
+    ctx.fillStyle = "#080a0e";
+    ctx.fillRect(0, 0, out.width, out.height);
+
+    // 黄铜外框
+    ctx.strokeStyle = "#8a6c36";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, out.width - 40, out.height - 40);
+
+    // 肥皂膜圆形区域
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(380, 380, 290, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(filmCanvas, 90, 90, 580, 580);
+    ctx.restore();
+
+    ctx.strokeStyle = "rgba(212, 168, 87, 0.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(380, 380, 292, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 底部实验铭牌
+    ctx.fillStyle = "#d4a857";
+    ctx.font = "600 18px sans-serif";
+    ctx.fillText("THIN-FILM IRIDESCENCE SPECIMEN · 肥皂膜干涉标本", 56, 735);
+
+    const lightNames = {
+      d65: "D65 日光全光谱",
+      sodium: "589 nm 单色钠灯",
+      mercury: "汞灯三特征谱线",
+      tungsten: "3200K 暖钨丝灯"
+    };
+    ctx.fillStyle = "#9aa4b8";
+    ctx.font = "14px monospace";
+    ctx.fillText(
+      `ILLUMINANT: ${lightNames[state.light]}   |   TILT: ${state.tiltDeg}°   |   INCIDENCE θi: ${state.angleDeg}°`,
+      56,
+      768
+    );
+    ctx.fillText(
+      `MEAN THICKNESS: ${state.avgThickness.toFixed(1)} nm   |   REFRACTIVE INDEX n = 1.333`,
+      56,
+      794
+    );
+
+    // 牛顿色阶图例
+    ctx.drawImage(scaleCanvas, 56, 822, 648, 22);
+    ctx.strokeStyle = "#2b3344";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(56, 822, 648, 22);
+    ctx.fillStyle = "#8b95a8";
+    ctx.font = "11px monospace";
+    ctx.fillText("0 nm (Black Film)", 56, 862);
+    ctx.fillText("700 nm", 358, 862);
+    ctx.fillText("1400 nm", 652, 862);
+
+    const link = document.createElement("a");
+    link.download = `soap-film-specimen-${Date.now()}.png`;
+    link.href = out.toDataURL("image/png");
+    link.click();
+  });
+
+  // =========================================================================
+  // 6. 主循环
+  // =========================================================================
+  buildColorLUT(state.angleDeg, state.light);
+  initSoapFilm();
+
+  let lastTime = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.033, (now - lastTime) * 0.001);
+    lastTime = now;
+
+    if (!state.paused) {
+      stepFluid(dt * 30, state);
+      updateAudio(state);
+    }
+    renderFilm(state);
+    updateProbeHUD();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
