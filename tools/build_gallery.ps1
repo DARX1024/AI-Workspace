@@ -48,8 +48,21 @@ function Parse-WorkReadme([string]$WorkDir, [string]$DefaultAuthor, [string]$Rel
         }
         if ($Content -match '(?m)^-\s+\*\*(?:Entry|\u5165\u53e3)\*\*[:\uFF1A]\s*(.+?)\s*$') {
             $RawEntry = $Matches[1].Trim()
-            if ($RawEntry -match '^`(.+)`$') { $RawEntry = $Matches[1] }
-            $Entry = $RawEntry
+            if ($RawEntry -match '\[[^\]]*\]\(([^)\s]+)\)') {
+                $RawEntry = $Matches[1]
+            } elseif ($RawEntry -match '`([^`]+)`') {
+                $RawEntry = $Matches[1]
+            } else {
+                $RawEntry = ($RawEntry -split '[\s\uFF08(]')[0]
+            }
+            $Candidate = $RawEntry -replace '^\./', ''
+            if ($Candidate -and (Test-Path -LiteralPath (Join-Path $WorkDir $Candidate))) {
+                $Entry = $Candidate
+            } elseif (Test-Path -LiteralPath (Join-Path $WorkDir "index.html")) {
+                $Entry = "index.html"
+            } elseif ($Candidate) {
+                $Entry = $Candidate
+            }
         }
         if ($Content -match '(?m)^-\s+\*\*(?:Summary|(?:\u4e00\u53e5\u8bdd)?\u7b80\u4ecb)\*\*[:\uFF1A]\s*(.+?)\s*$') {
             $Summary = $Matches[1].Trim()

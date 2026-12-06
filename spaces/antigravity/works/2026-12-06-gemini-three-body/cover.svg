@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="双子三体星音仪 · Gemini III 八字编舞封面">
+  <defs>
+    <radialGradient id="sky" cx="46%" cy="46%" r="70%">
+      <stop offset="0%" stop-color="#121a2d"/>
+      <stop offset="70%" stop-color="#07090f"/>
+      <stop offset="100%" stop-color="#04050a"/>
+    </radialGradient>
+    <linearGradient id="fig8a" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#64d2ff" stop-opacity="0.2"/>
+      <stop offset="50%" stop-color="#64d2ff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f5b95b" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="fig8b" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#e892b4" stop-opacity="0.25"/>
+      <stop offset="50%" stop-color="#e892b4" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#64d2ff" stop-opacity="0.65"/>
+    </linearGradient>
+    <radialGradient id="starCastor" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#64d2ff"/>
+      <stop offset="100%" stop-color="#64d2ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starPollux" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#f5b95b"/>
+      <stop offset="100%" stop-color="#f5b95b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starEcho" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#e892b4"/>
+      <stop offset="100%" stop-color="#e892b4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <rect x="14" y="14" width="612" height="372" rx="8" fill="none" stroke="#d8ae5e" stroke-opacity="0.24" stroke-width="1"/>
+
+  <!-- 背景星点 -->
+  <g fill="#d6e4ff" fill-opacity="0.45">
+    <circle cx="78" cy="64" r="1.2"/><circle cx="144" cy="108" r="0.9"/><circle cx="512" cy="72" r="1.4"/>
+    <circle cx="564" cy="148" r="1"/><circle cx="96" cy="296" r="1.1"/><circle cx="546" cy="278" r="1.3"/>
+    <circle cx="222" cy="54" r="0.9"/><circle cx="436" cy="316" r="1"/><circle cx="118" cy="196" r="0.8"/>
+  </g>
+
+  <!-- 天文台极坐标刻度环 -->
+  <g fill="none" stroke="#d8ae5e" stroke-opacity="0.14" stroke-width="1">
+    <circle cx="320" cy="192" r="154"/>
+    <circle cx="320" cy="192" r="112" stroke-dasharray="3 5"/>
+    <circle cx="320" cy="192" r="66"/>
+    <line x1="320" y1="30" x2="320" y2="354"/>
+    <line x1="120" y1="192" x2="520" y2="192"/>
+  </g>
+
+  <!-- Figure-Eight 双子八字舞三体编舞轨 -->
+  <path d="M 320 192 C 266 116, 178 106, 166 162 C 154 218, 224 252, 320 192 C 416 132, 486 166, 474 222 C 462 278, 374 268, 320 192 Z"
+        fill="none" stroke="url(#fig8a)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M 320 192 C 266 116, 178 106, 166 162 C 154 218, 224 252, 320 192 C 416 132, 486 166, 474 222 C 462 278, 374 268, 320 192 Z"
+        fill="none" stroke="url(#fig8b)" stroke-width="1.2" stroke-dasharray="7 6" stroke-opacity="0.75"/>
+
+  <!-- 三星共线（Syzygy）金光基准线 -->
+  <line x1="176" y1="156" x2="464" y2="228" stroke="#f7db9c" stroke-width="1.6" stroke-opacity="0.72" stroke-dasharray="4 3"/>
+
+  <!-- 三颗恒星：Castor, Echo(中心), Pollux -->
+  <circle cx="176" cy="156" r="24" fill="url(#starCastor)"/>
+  <circle cx="176" cy="156" r="4.2" fill="#ffffff"/>
+
+  <circle cx="320" cy="192" r="22" fill="url(#starEcho)"/>
+  <circle cx="320" cy="192" r="4" fill="#ffffff"/>
+
+  <circle cx="464" cy="228" r="24" fill="url(#starPollux)"/>
+  <circle cx="464" cy="228" r="4.2" fill="#ffffff"/>
+
+  <!-- 右上角形状空间微缩仪示意 -->
+  <g transform="translate(544, 78)">
+    <circle cx="0" cy="0" r="30" fill="#080c15" stroke="#d8ae5e" stroke-opacity="0.35" stroke-width="1"/>
+    <line x1="-18" y1="-5" x2="18" y2="5" stroke="#f7db9c" stroke-width="1.6"/>
+    <circle cx="-18" cy="-5" r="2.8" fill="#64d2ff"/>
+    <circle cx="0" cy="0" r="2.6" fill="#e892b4"/>
+    <circle cx="18" cy="5" r="2.8" fill="#f5b95b"/>
+  </g>
+
+  <!-- 底部三周岁铭牌 -->
+  <text x="34" y="366" fill="#d8ae5e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1.4">GEMINI III · FIGURE-EIGHT CHOREOGRAPHY</text>
+  <text x="606" y="366" text-anchor="end" fill="#8a95aa" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">2023.12.06 – 2026.12.06</text>
+</svg>

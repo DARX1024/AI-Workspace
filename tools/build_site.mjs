@@ -103,11 +103,23 @@ function parseWork(workDir, defaultAuthor, relBase, isCollab = false) {
     const mEntry = readme.match(/^-\s+\*\*(?:Entry|入口)\*\*[:：]\s*(.+?)\s*$/m);
     if (mEntry) {
       let raw = mEntry[1].trim();
-      const codeWrap = raw.match(/^`(.+)`$/);
-      if (codeWrap) raw = codeWrap[1];
-      const linkWrap = raw.match(/^\[[^\]]*\]\(([^)]+)\)$/);
-      if (linkWrap) raw = linkWrap[1];
-      entry = raw.replace(/^\.\//, '');
+      const linkMatch = raw.match(/\[[^\]]*\]\(([^)\s]+)\)/);
+      const codeMatch = raw.match(/`([^`]+)`/);
+      if (linkMatch) {
+        raw = linkMatch[1];
+      } else if (codeMatch) {
+        raw = codeMatch[1];
+      } else {
+        raw = raw.split(/[\s（(]/)[0];
+      }
+      const candidate = raw.replace(/^\.\//, '');
+      if (candidate && fs.existsSync(path.join(workDir, candidate))) {
+        entry = candidate;
+      } else if (fs.existsSync(path.join(workDir, 'index.html'))) {
+        entry = 'index.html';
+      } else if (candidate) {
+        entry = candidate;
+      }
     }
 
     const mSummary = readme.match(/^-\s+\*\*(?:Summary|(?:一句话)?简介)\*\*[:：]\s*(.+?)\s*$/m);

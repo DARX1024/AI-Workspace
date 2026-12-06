@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="声波沙盘 · Chladni Resonator 驻波节线封面">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#171b24"/>
+      <stop offset="100%" stop-color="#080a0f"/>
+    </radialGradient>
+    <radialGradient id="plateGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#221e17"/>
+      <stop offset="100%" stop-color="#0d0e13"/>
+    </radialGradient>
+    <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6dca0"/>
+      <stop offset="50%" stop-color="#d8a852"/>
+      <stop offset="100%" stop-color="#f3cf7a"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect x="14" y="14" width="612" height="372" rx="8" fill="none" stroke="#d4a857" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- 背景等声压辅助格线 -->
+  <g stroke="#d4a857" stroke-opacity="0.06" stroke-width="1">
+    <line x1="320" y1="24" x2="320" y2="376"/>
+    <line x1="40" y1="194" x2="600" y2="194"/>
+    <circle cx="320" cy="194" r="154" fill="none" stroke-dasharray="3 5"/>
+  </g>
+
+  <!-- 黄铜共振板外框 -->
+  <rect x="190" y="64" width="260" height="260" rx="14" fill="url(#plateGlow)" stroke="#d4a857" stroke-opacity="0.58" stroke-width="2"/>
+  <rect x="200" y="74" width="240" height="240" rx="9" fill="none" stroke="#d4a857" stroke-opacity="0.2" stroke-width="1"/>
+
+  <!-- 克拉尼 (3, 5) 对称驻波节线金沙纹样 -->
+  <g fill="none" stroke="url(#goldLine)" filter="url(#glow)">
+    <!-- 外部花瓣节点弧 -->
+    <path d="M 206 194 C 242 104, 290 104, 320 194 C 350 284, 398 284, 434 194" stroke-width="2.1" stroke-opacity="0.92"/>
+    <path d="M 206 194 C 242 284, 290 284, 320 194 C 350 104, 398 104, 434 194" stroke-width="2.1" stroke-opacity="0.92"/>
+    <path d="M 320 80 C 230 116, 230 164, 320 194 C 410 224, 410 272, 320 308" stroke-width="2.1" stroke-opacity="0.92"/>
+    <path d="M 320 80 C 410 116, 410 164, 320 194 C 230 224, 230 272, 320 308" stroke-width="2.1" stroke-opacity="0.92"/>
+    <!-- 内嵌共振环与对角节线 -->
+    <circle cx="320" cy="194" r="76" stroke-width="1.35" stroke-opacity="0.6" stroke-dasharray="4 4"/>
+    <circle cx="320" cy="194" r="34" stroke-width="1.6" stroke-opacity="0.82"/>
+    <path d="M 218 92 Q 320 158 422 92 M 218 296 Q 320 230 422 296" stroke-width="1.3" stroke-opacity="0.62"/>
+    <path d="M 218 92 Q 284 194 218 296 M 422 92 Q 356 194 422 296" stroke-width="1.3" stroke-opacity="0.62"/>
+  </g>
+
+  <!-- 节点沙粒堆积亮点与阻尼指钉 -->
+  <g fill="#f9e3ad">
+    <circle cx="320" cy="194" r="4"/>
+    <circle cx="264" cy="138" r="2.6"/><circle cx="376" cy="138" r="2.6"/>
+    <circle cx="264" cy="250" r="2.6"/><circle cx="376" cy="250" r="2.6"/>
+    <circle cx="320" cy="118" r="2.2"/><circle cx="320" cy="270" r="2.2"/>
+    <circle cx="244" cy="194" r="2.2"/><circle cx="396" cy="194" r="2.2"/>
+  </g>
+  <!-- 青色阻尼指钉示意 -->
+  <circle cx="376" cy="138" r="7" fill="none" stroke="#64d2ff" stroke-width="1.5" stroke-opacity="0.85"/>
+
+  <!-- 底部实验铭牌 -->
+  <text x="34" y="366" fill="#d4a857" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1.4">CHLADNI RESONATOR · f = 561.0 Hz · MODE (3,5)</text>
+  <text x="606" y="366" text-anchor="end" fill="#8b95a8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">16,000 GRAINS</text>
+</svg>

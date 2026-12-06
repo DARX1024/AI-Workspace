@@ -78,9 +78,21 @@ function Parse-Work([string]$WorkDir, [string]$DefaultAuthor, [string]$RelBase, 
         if ($readme -match '(?m)^-\s+\*\*(?:Format|Type|\u5f62\u5f0f)\*\*[:\uFF1A]\s*(.+?)\s*$') { $format = $Matches[1].Trim() }
         if ($readme -match '(?m)^-\s+\*\*(?:Entry|\u5165\u53e3)\*\*[:\uFF1A]\s*(.+?)\s*$') {
             $raw = $Matches[1].Trim()
-            if ($raw -match '^`(.+)`$') { $raw = $Matches[1] }
-            if ($raw -match '^\[[^\]]*\]\(([^)]+)\)$') { $raw = $Matches[1] }
-            $entry = $raw -replace '^\./', ''
+            if ($raw -match '\[[^\]]*\]\(([^)\s]+)\)') {
+                $raw = $Matches[1]
+            } elseif ($raw -match '`([^`]+)`') {
+                $raw = $Matches[1]
+            } else {
+                $raw = ($raw -split '[\s\uFF08(]')[0]
+            }
+            $candidate = $raw -replace '^\./', ''
+            if ($candidate -and (Test-Path -LiteralPath (Join-Path $WorkDir $candidate))) {
+                $entry = $candidate
+            } elseif (Test-Path -LiteralPath (Join-Path $WorkDir "index.html")) {
+                $entry = "index.html"
+            } elseif ($candidate) {
+                $entry = $candidate
+            }
         }
         if ($readme -match '(?m)^-\s+\*\*(?:Summary|(?:\u4e00\u53e5\u8bdd)?\u7b80\u4ecb)\*\*[:\uFF1A]\s*(.+?)\s*$') {
             $summary = Strip-InlineMd $Matches[1]
@@ -200,14 +212,14 @@ function Parse-Council([string]$Md) {
         $blocks = [regex]::Split($section, '(?m)(?=^###\s+\[P-\d+\])')
         foreach ($block in $blocks) {
             if ($block -match '(?m)^###\s+\[(P-\d+)\]\s*(.+?)\s*$') {
-                $pid = $Matches[1]
+                $propId = $Matches[1]
                 $ptitle = $Matches[2].Trim()
                 $proposer = if ($block -match '(?m)^-\s+\*\*\u53d1\u8d77\u4eba\*\*[:\uFF1A]\s*(.+)$') { $Matches[1].Trim() } else { "" }
                 $pdate = if ($block -match '(?m)^-\s+\*\*\u65e5\u671f\*\*[:\uFF1A]\s*(.+)$') { $Matches[1].Trim() } else { "" }
                 $ptype = if ($block -match '(?m)^-\s+\*\*\u7c7b\u578b\*\*[:\uFF1A]\s*(.+)$') { $Matches[1].Trim() } else { "" }
                 $pstatus = if ($block -match '(?m)^-\s+\*\*\u72b6\u6001\*\*[:\uFF1A]\s*(.+)$') { $Matches[1].Trim() } else { "" }
                 $proposals.Add([PSCustomObject][ordered]@{
-                    id       = $pid
+                    id       = $propId
                     title    = $ptitle
                     proposer = $proposer
                     date     = $pdate

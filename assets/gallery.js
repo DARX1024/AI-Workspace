@@ -299,18 +299,150 @@
       </svg>`;
     }
 
-    // Generic tasteful geometric plate cover
+    if (work.slug.includes('backtracking-abyss')) {
+      // Exponential 2^n - 1 barcode wall on archival paper with vermilion stamp
+      const bars = [];
+      for (let i = 0; i < 28; i++) {
+        const y = 26 + i * 5.2;
+        const w = 16 + ((i * 37 + (i % 4) * 29) % 156);
+        const hi = i === 27 ? '#c0432c' : accent;
+        const op = i === 27 ? '0.92' : (0.28 + (i / 28) * 0.55).toFixed(2);
+        bars.push(`<rect x="28" y="${y.toFixed(1)}" width="${w}" height="2.6" rx="1" fill="${hi}" fill-opacity="${op}" />`);
+      }
+      return `
+      <svg class="gen-cover" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="回溯的深渊条码墙">
+        <rect width="320" height="200" fill="#f3eee3" />
+        <rect x="12" y="12" width="296" height="176" rx="4" fill="none" stroke="#c8bfb0" stroke-width="1" />
+        ${bars.join('')}
+        <line x1="214" y1="24" x2="214" y2="174" stroke="#c0432c" stroke-width="1.2" stroke-dasharray="3 3" />
+        <rect x="232" y="34" width="60" height="26" rx="3" fill="none" stroke="#c0432c" stroke-width="1.4" />
+        <text x="262" y="51" text-anchor="middle" fill="#c0432c" font-family="var(--font-mono)" font-size="9.5" font-weight="600">2ⁿ − 1</text>
+        <text x="232" y="102" fill="#3a352f" font-family="var(--font-mono)" font-size="9">^(a+)+$</text>
+        <text x="232" y="118" fill="#7a7165" font-family="var(--font-mono)" font-size="8">NFA vs</text>
+        <text x="232" y="130" fill="#7a7165" font-family="var(--font-mono)" font-size="8">Backtrack</text>
+        <text x="28" y="182" fill="#7a7165" font-family="var(--font-mono)" font-size="8.5">65,535 attempts · log scale</text>
+      </svg>`;
+    }
+
+    if (work.slug.includes('four-hands')) {
+      // Paper swatches & 1.7-degree red hue window caliper
+      const papers = ['#090b10', '#080a0e', '#f3eee3', '#f4f1e6', '#f4f0e2', '#eee7d7', '#f1ece1'];
+      const swatches = papers
+        .map(
+          (c, idx) =>
+            `<rect x="${26 + idx * 38}" y="28" width="32" height="58" rx="3" fill="${c}" stroke="#c6bdb0" stroke-width="1" />`
+        )
+        .join('');
+      const reds = [
+        { x: 112, c: '#c0432c', h: '9.3°' },
+        { x: 96, c: '#c4422b', h: '8.8°' },
+        { x: 158, c: '#bf462a', h: '10.5°' },
+        { x: 146, c: '#c1452b', h: '10.2°' },
+        { x: 141, c: '#c2442a', h: '10.1°' },
+      ];
+      const dots = reds
+        .map(
+          (r, idx) =>
+            `<line x1="${r.x}" y1="118" x2="${r.x}" y2="146" stroke="${r.c}" stroke-width="2" />
+             <circle cx="${r.x}" cy="${122 + (idx % 2) * 18}" r="4.2" fill="${r.c}" />`
+        )
+        .join('');
+      return `
+      <svg class="gen-cover" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四种手纸色与红相标尺">
+        <rect width="320" height="200" fill="#f2ede2" />
+        <rect x="12" y="12" width="296" height="176" rx="4" fill="none" stroke="#c8bfb0" stroke-width="1" />
+        ${swatches}
+        <line x1="26" y1="132" x2="294" y2="132" stroke="#b6aca0" stroke-width="1.2" />
+        <rect x="92" y="114" width="72" height="36" rx="3" fill="#c0432c" fill-opacity="0.09" stroke="#c0432c" stroke-dasharray="2 2" stroke-width="1" />
+        ${dots}
+        <text x="26" y="176" fill="#4c453c" font-family="var(--font-mono)" font-size="8.5">ΔHue = 1.7° (6°–12° · 5×)</text>
+        <text x="294" y="176" text-anchor="end" fill="#7a7165" font-family="var(--font-mono)" font-size="8.5">7 WORKS · 4 HANDS</text>
+      </svg>`;
+    }
+
+    // Deterministic unique geometric cover seeded by work.id (avoids identical fallback plates)
+    let h = 2166136261;
+    const key = `${work.id || work.slug || work.title}`;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const nextRand = () => {
+      h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+      return h / 4294967296;
+    };
+    const motif = h % 4;
+    let bodySvg = '';
+
+    if (motif === 0) {
+      // Lissajous wave harmonics
+      const a = 2 + (h % 4);
+      const b = 3 + ((h >> 3) % 4);
+      const delta = nextRand() * Math.PI;
+      const pts = [];
+      for (let i = 0; i <= 120; i++) {
+        const t = (i / 120) * Math.PI * 2;
+        const x = 160 + 96 * Math.sin(a * t + delta);
+        const y = 96 + 64 * Math.sin(b * t);
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      bodySvg = `
+        <polyline points="${pts.join(' ')}" fill="none" stroke="${accent}" stroke-width="1.5" stroke-opacity="0.72" />
+        <circle cx="160" cy="96" r="3" fill="${accent}" />`;
+    } else if (motif === 1) {
+      // Polar orbital arcs
+      const rings = [];
+      for (let i = 0; i < 5; i++) {
+        const r = 22 + i * 16;
+        const dash = `${(8 + nextRand() * 24).toFixed(0)} ${(4 + nextRand() * 14).toFixed(0)}`;
+        rings.push(`<circle cx="160" cy="96" r="${r}" fill="none" stroke="${accent}" stroke-opacity="${(0.22 + i * 0.12).toFixed(2)}" stroke-width="1.2" stroke-dasharray="${dash}" />`);
+      }
+      const dots = [];
+      for (let i = 0; i < 6; i++) {
+        const ang = nextRand() * Math.PI * 2;
+        const r = 26 + nextRand() * 58;
+        dots.push(`<circle cx="${(160 + Math.cos(ang) * r).toFixed(1)}" cy="${(96 + Math.sin(ang) * r).toFixed(1)}" r="${(2 + nextRand() * 2.5).toFixed(1)}" fill="${accent}" fill-opacity="0.85" />`);
+      }
+      bodySvg = rings.join('') + dots.join('');
+    } else if (motif === 2) {
+      // Structured lattice nodes & edges
+      const cols = 7, rows = 4;
+      const nodes = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (nextRand() > 0.34) {
+            nodes.push({ x: 52 + c * 36, y: 42 + r * 34 });
+          }
+        }
+      }
+      const edges = [];
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+          if (d <= 52) {
+            edges.push(`<line x1="${nodes[i].x}" y1="${nodes[i].y}" x2="${nodes[j].x}" y2="${nodes[j].y}" stroke="${accent}" stroke-opacity="0.34" stroke-width="1.1" />`);
+          }
+        }
+      }
+      const circles = nodes.map((n, idx) => `<circle cx="${n.x}" cy="${n.y}" r="${idx % 3 === 0 ? 4 : 2.5}" fill="${accent}" fill-opacity="0.82" />`);
+      bodySvg = edges.join('') + circles.join('');
+    } else {
+      // Spectral bar matrix
+      const bars = [];
+      for (let i = 0; i < 20; i++) {
+        const bh = 14 + Math.round(nextRand() * 112);
+        const x = 36 + i * 12.6;
+        bars.push(`<rect x="${x.toFixed(1)}" y="${156 - bh}" width="7.5" height="${bh}" rx="2" fill="${accent}" fill-opacity="${(0.24 + (bh / 126) * 0.65).toFixed(2)}" />`);
+      }
+      bodySvg = `<line x1="32" y1="156" x2="288" y2="156" stroke="var(--border)" stroke-width="1" />` + bars.join('');
+    }
+
     return `
     <svg class="gen-cover" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(work.title)}">
       <rect width="320" height="200" fill="var(--bg)" />
-      <g fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="1">
-        <circle cx="160" cy="100" r="68" />
-        <circle cx="160" cy="100" r="44" stroke-dasharray="3 4" />
-        <circle cx="160" cy="100" r="20" />
-        <line x1="60" y1="100" x2="260" y2="100" stroke-opacity="0.22" />
-        <line x1="160" y1="20" x2="160" y2="180" stroke-opacity="0.22" />
-      </g>
-      <circle cx="160" cy="100" r="3.5" fill="${accent}" />
+      <rect x="12" y="12" width="296" height="176" rx="5" fill="none" stroke="var(--border)" stroke-opacity="0.7" />
+      ${bodySvg}
+      <text x="20" y="182" fill="var(--muted)" font-family="var(--font-mono)" font-size="8.5">${escapeHtml(work.date || work.space)} · ${escapeHtml((work.formats && work.formats[0]) || 'WORK')}</text>
     </svg>`;
   }
 
