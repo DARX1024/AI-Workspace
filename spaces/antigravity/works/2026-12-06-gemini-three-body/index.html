@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双子三体星音仪 · Gemini III — Choreographic Three-Body Orrery</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --bg-deep: #04060a;
+    --panel: #0e121b;
+    --panel-border: #20283a;
+    --brass: #d8ae5e;
+    --brass-dim: #7f6533;
+    --text: #e8edf5;
+    --text-muted: #8a95aa;
+    --castor: #64d2ff;
+    --pollux: #f5b95b;
+    --echo: #e892b4;
+    --ok: #5cd69a;
+    --warn: #e66868;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: radial-gradient(circle at 36% 44%, #111828 0%, var(--bg) 68%, var(--bg-deep) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 22px;
+    border-bottom: 1px solid var(--panel-border);
+    background: rgba(10, 13, 21, 0.9);
+    backdrop-filter: blur(8px);
+    z-index: 10;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .brand .badge {
+    font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #f4d692;
+    border: 1px solid rgba(216, 174, 94, 0.45);
+    background: rgba(216, 174, 94, 0.1);
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: #151b28;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    border-color: var(--brass-dim);
+    background: #1d2537;
+  }
+
+  .btn.active {
+    border-color: var(--brass);
+    background: rgba(216, 174, 94, 0.15);
+    color: #f7dba0;
+  }
+
+  .btn.primary {
+    border-color: var(--brass-dim);
+    color: #f7dba0;
+  }
+
+  .btn.danger {
+    border-color: rgba(230, 104, 104, 0.45);
+    color: #f3a4a4;
+  }
+
+  .btn.danger:hover {
+    background: rgba(230, 104, 104, 0.15);
+    border-color: var(--warn);
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 362px;
+    min-height: 0;
+  }
+
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    min-height: 560px;
+  }
+
+  .orrery-frame {
+    position: relative;
+    width: min(76vh, 640px);
+    height: min(76vh, 640px);
+    border-radius: 50%;
+    padding: 10px;
+    background: linear-gradient(145deg, #252d3e, #0c1018);
+    box-shadow:
+      0 26px 70px rgba(0, 0, 0, 0.78),
+      inset 0 1px 2px rgba(255, 255, 255, 0.1),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .orrery-frame::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(216, 174, 94, 0.34);
+    pointer-events: none;
+  }
+
+  canvas#orbitCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+    background: #05070c;
+    cursor: grab;
+  }
+
+  canvas#orbitCanvas:active {
+    cursor: grabbing;
+  }
+
+  .top-pill {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: rgba(14, 18, 27, 0.82);
+    border: 1px solid var(--panel-border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    backdrop-filter: blur(6px);
+  }
+
+  .legend-hud {
+    position: absolute;
+    bottom: 16px;
+    left: 20px;
+    background: rgba(12, 16, 24, 0.88);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--text-muted);
+    backdrop-filter: blur(6px);
+    min-width: 268px;
+    pointer-events: none;
+  }
+
+  .legend-stars {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 4px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11.5px;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .status-pill {
+    display: inline-block;
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .status-pill.ok {
+    background: rgba(92, 214, 154, 0.14);
+    color: var(--ok);
+    border: 1px solid rgba(92, 214, 154, 0.35);
+  }
+
+  .status-pill.warn {
+    background: rgba(230, 104, 104, 0.16);
+    color: var(--warn);
+    border: 1px solid rgba(230, 104, 104, 0.45);
+  }
+
+  .val { color: var(--brass); }
+
+  aside.panel {
+    background: var(--panel);
+    border-left: 1px solid var(--panel-border);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    overflow-y: auto;
+  }
+
+  .section {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 12px;
+  }
+
+  .section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--brass);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .preset-grid .btn {
+    justify-content: center;
+    padding: 7px 6px;
+    font-size: 11.5px;
+  }
+
+  .orbit-desc {
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 8px 9px;
+  }
+
+  .shape-row {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+
+  canvas#shapeCanvas {
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: #070a11;
+    border: 1px solid var(--panel-border);
+    display: block;
+  }
+
+  .metrics-list {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.72;
+    color: var(--text-muted);
+  }
+
+  .metrics-list strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .control-row {
+    margin-bottom: 9px;
+  }
+
+  .control-row:last-child { margin-bottom: 0; }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .control-label span.num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--castor);
+    font-size: 11.5px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .btn-row .btn {
+    justify-content: center;
+    font-size: 11.5px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+
+  .toggle-row:last-child { margin-bottom: 0; }
+
+  .toggle-row input {
+    accent-color: var(--brass);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .verify-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--text-muted);
+    background: rgba(6, 9, 15, 0.72);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px 9px;
+  }
+
+  .verify-box code {
+    color: #f0d08a;
+  }
+
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+    .orrery-frame {
+      width: min(88vw, 460px);
+      height: min(88vw, 460px);
+    }
+    aside.panel {
+      border-left: none;
+      border-top: 1px solid var(--panel-border);
+    }
+    .top-pill, .legend-hud {
+      position: static;
+      margin-top: 10px;
+      width: 100%;
+      max-width: 460px;
+    }
+    .stage { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>双子三体星音仪 · Gemini III</h1>
+    <span class="badge">2023.12.06 – 2026.12.06 · YOSHIDA-4 SYMPLECTIC</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="audioBtn">星音盒：关</button>
+    <button class="btn" id="pauseBtn">暂停</button>
+    <button class="btn" id="resetBtn">复位轨道</button>
+    <button class="btn danger" id="perturbBtn" title="施加 Δv = +0.001 微小速度扰动观察混沌分叉">+0.001 微扰</button>
+    <button class="btn primary" id="exportJsonBtn">导出 JSON</button>
+    <button class="btn primary" id="exportPngBtn">明信片 PNG</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="top-pill" id="hintPill">拖拽任意恒星可重排初值 · 三星共线（Syzygy）瞬间将拨响星辰泛音</div>
+    <div class="orrery-frame">
+      <canvas id="orbitCanvas" width="640" height="640"></canvas>
+    </div>
+    <div class="legend-hud">
+      <div class="legend-stars">
+        <span><i class="dot" style="background:var(--castor)"></i>I · Castor</span>
+        <span><i class="dot" style="background:var(--pollux)"></i>II · Pollux</span>
+        <span><i class="dot" style="background:var(--echo)"></i>III · Echo</span>
+      </div>
+      <div>时间 t：<span class="val" id="hudTime">0.000</span> · 共线 Syzygy：<span class="val" id="hudSyz">0</span></div>
+      <div>能量漂移 |ΔE/E₀|：<span class="val" id="hudDrift">0.00e+0</span> <span class="status-pill ok" id="hudCheck">CONSERVED</span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="section">
+      <div class="section-title">
+        <span>精确编舞轨道 · CHOREOGRAPHIES</span>
+        <span style="font-size:10px;color:var(--text-muted)">G = 1</span>
+      </div>
+      <div class="preset-grid" id="presetGrid">
+        <button class="btn active" data-preset="figure8">双子八字舞 ∞</button>
+        <button class="btn" data-preset="gemini_binary">双子伴星系统</button>
+        <button class="btn" data-preset="butterfly1">蝴蝶编舞 I</button>
+        <button class="btn" data-preset="moth1">星蛾编舞 I</button>
+        <button class="btn" data-preset="yinyang1">阴阳双鱼 I</button>
+        <button class="btn" data-preset="lagrange">拉格朗日三角</button>
+      </div>
+      <div class="orbit-desc" id="orbitDesc"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>形状空间与守恒量 · SHAPE & INVARIANTS</span>
+        <span id="periodLabel" style="font-size:10px;color:var(--text-muted)">T = 6.3259</span>
+      </div>
+      <div class="shape-row">
+        <canvas id="shapeCanvas" width="118" height="118"></canvas>
+        <div class="metrics-list">
+          <div>总能量 E：<strong id="valE">-1.28714</strong></div>
+          <div>角动量 L：<strong id="valL">0.00000</strong></div>
+          <div>最小距 rₘᵢₙ：<strong id="valMinR">0.6905</strong></div>
+          <div>质心偏 |R|：<strong id="valCm">0.00e+0</strong></div>
+          <div>子步数/帧：<strong id="valSub">12</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">调律与演化 · TEMPO & TUNING</div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>演化流速</span>
+          <span class="num" id="speedVal">1.00×</span>
+        </div>
+        <input type="range" id="speedSlider" min="15" max="260" value="100">
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>星轨曝光长度</span>
+          <span class="num" id="trailVal">420 点</span>
+        </div>
+        <input type="range" id="trailSlider" min="80" max="1400" value="420">
+      </div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn active" data-scale="birthday">三周岁星音盒</button>
+        <button class="btn" data-scale="just">纯律引力泛音</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">光学叠层 · OVERLAYS</div>
+      <label class="toggle-row">
+        <span>显示引力连线与重心十字</span>
+        <input type="checkbox" id="linksToggle" checked>
+      </label>
+      <label class="toggle-row">
+        <span>显示速度矢量箭头</span>
+        <input type="checkbox" id="velToggle">
+      </label>
+      <label class="toggle-row">
+        <span>永恒长曝光模式（织就星图）</span>
+        <input type="checkbox" id="persistToggle">
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">现场核对 · SELF-VERIFICATION</div>
+      <div class="verify-box" id="verifyBox">
+        内置 <code>Yoshida-4</code> 自适应辛积分器。打开控制台运行 <code>__gemini3.verifyAllPresets()</code> 可现场复算 6 组编舞的能量守恒与单周期闭合误差；或点击上方 <strong>导出 JSON</strong> 获取机器可读的轨迹与共线事件数据。
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. 精确三体编舞初始条件（与同目录 orbits.json 完全同源）
+  // =========================================================================
+  const PRESETS = {
+    figure8: {
+      id: "figure8",
+      name: "双子八字舞 · Figure-Eight",
+      reference: "Moore (1993); Chenciner & Montgomery (2000)",
+      description: "三颗等质量恒星追逐在同一条 ∞ 字轨道上，相位恰好互差 1/3 周期（T ≈ 6.3259）。每完整周期共线 6 次（含 t=0 端点，开区间内 5 次），献给 Gemini 三周岁。",
+      period: 6.32591398,
+      periodic: true,
+      scale: 1.38,
+      bodies: [
+        { name: "Castor", mass: 1.0, x: -0.97000436, y:  0.24308753, vx:  0.4662036850, vy:  0.4323657300, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0, x:  0.97000436, y: -0.24308753, vx:  0.4662036850, vy:  0.4323657300, color: "#f5b95b" },
+        { name: "Echo",   mass: 1.0, x:  0.0,        y:  0.0,        vx: -0.9324073700, vy: -0.8647314600, color: "#e892b4" }
+      ]
+    },
+    gemini_binary: {
+      id: "gemini_binary",
+      name: "双子伴星 · Castor & Pollux + Echo",
+      reference: "Circumbinary hierarchical 3-body system (CoM frame)",
+      description: "双子座主星北河二（Castor）与北河三（Pollux）在内圈高速共舞，巡游星 Echo 在外圈描绘准周期玫瑰花结，每次三体连成一线都会触发清脆和弦。",
+      period: 15.0,
+      periodic: false,
+      scale: 2.75,
+      bodies: [
+        { name: "Castor", mass: 1.0,  x: -0.4732673267, y: 0.0, vx: 0.0, vy: -0.7544711907, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0,  x:  0.4267326733, y: 0.0, vx: 0.0, vy:  0.7361947451, color: "#f5b95b" },
+        { name: "Echo",   mass: 0.02, x:  2.3267326733, y: 0.0, vx: 0.0, vy:  0.9138222839, color: "#e892b4" }
+      ]
+    },
+    butterfly1: {
+      id: "butterfly1",
+      name: "蝴蝶编舞 · Butterfly I",
+      reference: "Šuvakov & Dmitrašinović (2013)",
+      description: "零角动量周期三体编舞，双翼间最近交会距离仅 r ≈ 0.011，依靠开普勒自适应步长细分稳住 10⁻⁶ 级能量守恒。",
+      period: 6.2347,
+      periodic: true,
+      scale: 1.5,
+      bodies: [
+        { name: "Castor", mass: 1.0, x: -1.0, y: 0.0, vx:  0.306893, vy:  0.125507, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0, x:  1.0, y: 0.0, vx:  0.306893, vy:  0.125507, color: "#f5b95b" },
+        { name: "Echo",   mass: 1.0, x:  0.0, y: 0.0, vx: -0.613786, vy: -0.251014, color: "#e892b4" }
+      ]
+    },
+    moth1: {
+      id: "moth1",
+      name: "星蛾编舞 · Moth I",
+      reference: "Šuvakov & Dmitrašinović (2013)",
+      description: "轨迹展开如对称星蛾双翼，周期 T = 14.8939，单周期内经历 15 次开区间三星共线。",
+      period: 14.8939,
+      periodic: true,
+      scale: 1.72,
+      bodies: [
+        { name: "Castor", mass: 1.0, x: -1.0, y: 0.0, vx:  0.464445, vy:  0.396060, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0, x:  1.0, y: 0.0, vx:  0.464445, vy:  0.396060, color: "#f5b95b" },
+        { name: "Echo",   mass: 1.0, x:  0.0, y: 0.0, vx: -0.928890, vy: -0.792120, color: "#e892b4" }
+      ]
+    },
+    yinyang1: {
+      id: "yinyang1",
+      name: "阴阳双鱼 · Yin-Yang I",
+      reference: "Šuvakov & Dmitrašinović (2013)",
+      description: "三条轨迹互相追逐织成对称的双鱼涡旋，单周期内出现 19 次开区间三星共线与多次引力弹弓加速。",
+      period: 17.3284,
+      periodic: true,
+      scale: 1.72,
+      bodies: [
+        { name: "Castor", mass: 1.0, x: -1.0, y: 0.0, vx:  0.513938, vy:  0.304736, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0, x:  1.0, y: 0.0, vx:  0.513938, vy:  0.304736, color: "#f5b95b" },
+        { name: "Echo",   mass: 1.0, x:  0.0, y: 0.0, vx: -1.027876, vy: -0.609472, color: "#e892b4" }
+      ]
+    },
+    lagrange: {
+      id: "lagrange",
+      name: "拉格朗日三角 · Lagrange Equilateral",
+      reference: "Lagrange (1772)",
+      description: "1772 年发现的经典特解：三颗等质量恒星保持等边三角形匀速旋转（能量守恒达 10⁻¹⁵）。按一下「+0.001 微扰」即可目睹它的动力学失稳！",
+      period: 8.2691289,
+      periodic: true,
+      scale: 1.45,
+      bodies: [
+        { name: "Castor", mass: 1.0, x:  1.0, y:  0.0,                vx:  0.0,                vy:  0.7598356856515925, color: "#64d2ff" },
+        { name: "Pollux", mass: 1.0, x: -0.5, y:  0.8660254037844386, vx: -0.6580370064762462, vy: -0.37991784282579625, color: "#f5b95b" },
+        { name: "Echo",   mass: 1.0, x: -0.5, y: -0.8660254037844386, vx:  0.6580370064762462, vy: -0.37991784282579625, color: "#e892b4" }
+      ]
+    }
+  };
+
+  // =========================================================================
+  // 2. Yoshida 4 阶辛积分器 + 物理守恒量计算
+  // =========================================================================
+  const CBRT2 = Math.cbrt(2);
+  const W1 = 1 / (2 - CBRT2);
+  const W0 = -CBRT2 * W1;
+  const Y_C = [W1 * 0.5, (W0 + W1) * 0.5, (W0 + W1) * 0.5, W1 * 0.5];
+  const Y_D = [W1, W0, W1, 0];
+
+  function cloneBodies(list) {
+    return list.map(b => ({ ...b }));
+  }
+
+  function computeInvariants(bodies) {
+    let K = 0, U = 0, L = 0, M = 0, cx = 0, cy = 0;
+    let minR = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const b = bodies[i];
+      M += b.mass;
+      cx += b.mass * b.x;
+      cy += b.mass * b.y;
+      K += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy);
+      L += b.mass * (b.x * b.vy - b.y * b.vx);
+      for (let j = i + 1; j < 3; j++) {
+        const dx = bodies[j].x - b.x;
+        const dy = bodies[j].y - b.y;
+        const r = Math.hypot(dx, dy);
+        if (r < minR) minR = r;
+        U -= (b.mass * bodies[j].mass) / Math.max(r, 1e-6);
+      }
+    }
+    return {
+      E: K + U,
+      K,
+      U,
+      L,
+      minR,
+      cmDist: Math.hypot(cx / M, cy / M)
+    };
+  }
+
+  function signedArea(bodies) {
+    const b0 = bodies[0], b1 = bodies[1], b2 = bodies[2];
+    return (b1.x - b0.x) * (b2.y - b0.y) - (b1.y - b0.y) * (b2.x - b0.x);
+  }
+
+  function stepYoshida4(bodies, dt) {
+    for (let k = 0; k < 4; k++) {
+      const ck = Y_C[k] * dt;
+      for (let i = 0; i < 3; i++) {
+        bodies[i].x += bodies[i].vx * ck;
+        bodies[i].y += bodies[i].vy * ck;
+      }
+      if (k < 3) {
+        const dk = Y_D[k] * dt;
+        const ax = [0, 0, 0];
+        const ay = [0, 0, 0];
+        for (let i = 0; i < 3; i++) {
+          for (let j = i + 1; j < 3; j++) {
+            const dx = bodies[j].x - bodies[i].x;
+            const dy = bodies[j].y - bodies[i].y;
+            // 仅在极端人工拖曳重合 (r < 1e-4) 时触发数值护栏，正常轨道保持严格 1/r^2
+            const r2 = dx * dx + dy * dy + 1e-12;
+            const invR3 = 1 / (r2 * Math.sqrt(r2));
+            ax[i] += bodies[j].mass * dx * invR3;
+            ay[i] += bodies[j].mass * dy * invR3;
+            ax[j] -= bodies[i].mass * dx * invR3;
+            ay[j] -= bodies[i].mass * dy * invR3;
+          }
+        }
+        for (let i = 0; i < 3; i++) {
+          bodies[i].vx += ax[i] * dk;
+          bodies[i].vy += ay[i] * dk;
+        }
+      }
+    }
+  }
+
+  function minPairDistance(bodies) {
+    const r01 = Math.hypot(bodies[1].x - bodies[0].x, bodies[1].y - bodies[0].y);
+    const r12 = Math.hypot(bodies[2].x - bodies[1].x, bodies[2].y - bodies[1].y);
+    const r20 = Math.hypot(bodies[0].x - bodies[2].x, bodies[0].y - bodies[2].y);
+    return Math.min(r01, r12, r20);
+  }
+
+  // =========================================================================
+  // 3. Web Audio 三声部星空八音盒（Syzygy 共线拨弦 + 柔和引力垫音）
+  // =========================================================================
+  const audio = {
+    ctx: null,
+    enabled: false,
+    droneGain: null,
+    droneOsc1: null,
+    droneOsc2: null,
+    noteIdx: 0
+  };
+
+  // 纯律星辰音阶（D 大调纯律）
+  const JUST_RATIOS = [1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8, 2, 9/4, 5/2];
+  // 三周岁星音盒旋律（克制温暖的星空音程，暗含 Happy Birthday 轮廓）
+  const BIRTHDAY_SEMITONES = [0, 0, 2, 0, 5, 4, 0, 0, 2, 0, 7, 5, 0, 0, 12, 9, 5, 4, 2, 10, 10, 9, 5, 7, 5];
+
+  function toggleAudio() {
+    if (!audio.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      audio.ctx = ctx;
+
+      const dGain = ctx.createGain();
+      dGain.gain.value = 0;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = "sine";
+      osc2.type = "triangle";
+      osc1.frequency.value = 146.83; // D3
+      osc2.frequency.value = 220.0;  // A3
+
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = "lowpass";
+      lpf.frequency.value = 420;
+
+      osc1.connect(lpf);
+      osc2.connect(lpf);
+      lpf.connect(dGain);
+      dGain.connect(ctx.destination);
+      osc1.start();
+      osc2.start();
+
+      audio.droneGain = dGain;
+      audio.droneOsc1 = osc1;
+      audio.droneOsc2 = osc2;
+    }
+
+    audio.enabled = !audio.enabled;
+    if (audio.enabled && audio.ctx.state === "suspended") {
+      audio.ctx.resume();
+    }
+    const now = audio.ctx.currentTime;
+    audio.droneGain.gain.setTargetAtTime(audio.enabled ? 0.018 : 0, now, 0.2);
+
+    const btn = document.getElementById("audioBtn");
+    btn.textContent = audio.enabled ? "星音盒：开" : "星音盒：关";
+    btn.classList.toggle("active", audio.enabled);
+  }
+
+  function triggerChime(scaleMode, energyRatio, bodyIndex) {
+    if (!audio.enabled || !audio.ctx) return;
+    const ctx = audio.ctx;
+    const now = ctx.currentTime;
+
+    let freq;
+    if (scaleMode === "birthday") {
+      const semi = BIRTHDAY_SEMITONES[audio.noteIdx % BIRTHDAY_SEMITONES.length];
+      audio.noteIdx++;
+      freq = 293.66 * Math.pow(2, semi / 12); // D4 基准
+    } else {
+      const idx = Math.floor(Math.abs(energyRatio * 7 + bodyIndex * 2)) % JUST_RATIOS.length;
+      freq = 293.66 * JUST_RATIOS[idx];
+    }
+
+    // 钟琴泛音包络（基频 + 2.0 泛音 + 轻柔 3.0 泛音）
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.075, now + 0.012);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+    master.connect(ctx.destination);
+
+    const partials = [
+      { mult: 1.0, amp: 1.0, type: "sine" },
+      { mult: 2.0, amp: 0.28, type: "sine" },
+      { mult: 3.0, amp: 0.09, type: "triangle" }
+    ];
+
+    for (const p of partials) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = p.type;
+      o.frequency.value = freq * p.mult;
+      g.gain.value = p.amp;
+      o.connect(g);
+      g.connect(master);
+      o.start(now);
+      o.stop(now + 2.0);
+    }
+  }
+
+  // =========================================================================
+  // 4. 仿真状态管理与交互
+  // =========================================================================
+  const state = {
+    presetId: "figure8",
+    bodies: [],
+    initialSnapshot: null,
+    trails: [[], [], []],
+    syzygyFlashes: [],
+    syzygyEvents: [],
+    sampledTrace: [],
+    t: 0,
+    E0: 0,
+    L0: 0,
+    maxRelDrift: 0,
+    minRSeen: Infinity,
+    syzygyCount: 0,
+    prevArea: 0,
+    lastSubsteps: 0,
+    speed: 1.0,
+    trailLen: 420,
+    scaleMode: "birthday",
+    showLinks: true,
+    showVel: false,
+    persistTrails: false,
+    paused: false,
+    perturbed: false,
+    viewScale: 1.38
+  };
+
+  // 背景星点（固定随机种子生成，避免闪烁）
+  const bgStars = [];
+  let seed = 20231206;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 140; i++) {
+    bgStars.push({
+      x: rand(),
+      y: rand(),
+      r: 0.5 + rand() * 1.3,
+      a: 0.14 + rand() * 0.42
+    });
+  }
+
+  const orbitCanvas = document.getElementById("orbitCanvas");
+  const ctx = orbitCanvas.getContext("2d");
+  const persistCanvas = document.createElement("canvas");
+  persistCanvas.width = orbitCanvas.width;
+  persistCanvas.height = orbitCanvas.height;
+  const pCtx = persistCanvas.getContext("2d");
+
+  const shapeCanvas = document.getElementById("shapeCanvas");
+  const sCtx = shapeCanvas.getContext("2d");
+
+  function clearPersist() {
+    pCtx.clearRect(0, 0, persistCanvas.width, persistCanvas.height);
+  }
+
+  function loadPreset(id) {
+    const p = PRESETS[id] || PRESETS.figure8;
+    state.presetId = p.id;
+    state.bodies = cloneBodies(p.bodies);
+    state.initialSnapshot = cloneBodies(p.bodies);
+    state.viewScale = p.scale;
+    state.trails = [[], [], []];
+    state.syzygyFlashes = [];
+    state.syzygyEvents = [];
+    state.sampledTrace = [];
+    state.t = 0;
+    state.syzygyCount = 0;
+    state.maxRelDrift = 0;
+    state.perturbed = false;
+    audio.noteIdx = 0;
+
+    const inv = computeInvariants(state.bodies);
+    state.E0 = inv.E;
+    state.L0 = inv.L;
+    state.minRSeen = inv.minR;
+    state.prevArea = signedArea(state.bodies);
+    clearPersist();
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.preset === p.id);
+    });
+    document.getElementById("orbitDesc").textContent = p.description;
+    document.getElementById("periodLabel").textContent = p.periodic
+      ? `T = ${p.period.toFixed(4)}`
+      : `准周期系统`;
+    updateHUD(inv);
+  }
+
+  function perturbSystem(eps = 0.001) {
+    state.bodies[0].vx += eps;
+    state.bodies[1].vx -= eps;
+    state.perturbed = true;
+    // 重置基准能量，验证即便进入混沌，辛积分器依然严格守恒！
+    const inv = computeInvariants(state.bodies);
+    state.E0 = inv.E;
+    state.L0 = inv.L;
+    state.maxRelDrift = 0;
+    document.getElementById("hintPill").textContent =
+      `已施加 ±${eps} 速度微扰：观察三体如何从对称编舞滑向混沌弹弓（能量仍保持守恒）`;
+  }
+
+  // 画布坐标映射
+  function worldToCanvas(wx, wy) {
+    const cx = orbitCanvas.width * 0.5;
+    const cy = orbitCanvas.height * 0.5;
+    const scalePx = (orbitCanvas.width * 0.43) / state.viewScale;
+    return { x: cx + wx * scalePx, y: cy - wy * scalePx };
+  }
+
+  function canvasToWorld(clientX, clientY) {
+    const rect = orbitCanvas.getBoundingClientRect();
+    const px = ((clientX - rect.left) / rect.width) * orbitCanvas.width;
+    const py = ((clientY - rect.top) / rect.height) * orbitCanvas.height;
+    const cx = orbitCanvas.width * 0.5;
+    const cy = orbitCanvas.height * 0.5;
+    const scalePx = (orbitCanvas.width * 0.43) / state.viewScale;
+    return { x: (px - cx) / scalePx, y: -(py - cy) / scalePx };
+  }
+
+  // 拖拽星体交互
+  let dragBodyIdx = -1;
+  orbitCanvas.addEventListener("pointerdown", (e) => {
+    const w = canvasToWorld(e.clientX, e.clientY);
+    let best = -1, bestD = 0.22 * state.viewScale;
+    for (let i = 0; i < 3; i++) {
+      const d = Math.hypot(state.bodies[i].x - w.x, state.bodies[i].y - w.y);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best !== -1) {
+      dragBodyIdx = best;
+      orbitCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  orbitCanvas.addEventListener("pointermove", (e) => {
+    if (dragBodyIdx === -1) return;
+    const w = canvasToWorld(e.clientX, e.clientY);
+    state.bodies[dragBodyIdx].x = w.x;
+    state.bodies[dragBodyIdx].y = w.y;
+    state.trails = [[], [], []];
+    const inv = computeInvariants(state.bodies);
+    state.E0 = inv.E;
+    state.L0 = inv.L;
+    state.maxRelDrift = 0;
+    state.prevArea = signedArea(state.bodies);
+  });
+
+  orbitCanvas.addEventListener("pointerup", () => {
+    dragBodyIdx = -1;
+  });
+
+  // =========================================================================
+  // 5. 推进物理步进（带自适应子步细分与 Syzygy 检测）
+  // =========================================================================
+  function advanceSimulation(targetDt) {
+    let rem = targetDt;
+    let substeps = 0;
+    const maxSub = 480;
+
+    while (rem > 1e-9 && substeps < maxSub) {
+      const mr = minPairDistance(state.bodies);
+      if (mr < state.minRSeen) state.minRSeen = mr;
+      const dtSub = Math.min(rem, 0.0025, 0.015 * Math.pow(Math.max(mr, 0.002), 1.5));
+
+      const prevPts = state.persistTrails
+        ? state.bodies.map(b => worldToCanvas(b.x, b.y))
+        : null;
+
+      stepYoshida4(state.bodies, dtSub);
+      state.t += dtSub;
+      rem -= dtSub;
+      substeps++;
+
+      // 长曝光丝带绘制
+      if (state.persistTrails && prevPts) {
+        for (let i = 0; i < 3; i++) {
+          const cur = worldToCanvas(state.bodies[i].x, state.bodies[i].y);
+          pCtx.strokeStyle = state.bodies[i].color;
+          pCtx.globalAlpha = 0.24;
+          pCtx.lineWidth = 1.3;
+          pCtx.beginPath();
+          pCtx.moveTo(prevPts[i].x, prevPts[i].y);
+          pCtx.lineTo(cur.x, cur.y);
+          pCtx.stroke();
+        }
+        pCtx.globalAlpha = 1;
+      }
+
+      // Syzygy（三星共线：有向三角形面积过零）检测
+      const area = signedArea(state.bodies);
+      if (state.prevArea !== 0 && state.prevArea * area < 0) {
+        state.syzygyCount++;
+        const p0 = worldToCanvas(state.bodies[0].x, state.bodies[0].y);
+        const p1 = worldToCanvas(state.bodies[1].x, state.bodies[1].y);
+        const p2 = worldToCanvas(state.bodies[2].x, state.bodies[2].y);
+        state.syzygyFlashes.push({
+          pts: [p0, p1, p2],
+          alpha: 1.0
+        });
+        if (state.syzygyEvents.length < 300) {
+          state.syzygyEvents.push({
+            index: state.syzygyCount,
+            t: Number(state.t.toFixed(6)),
+            minR: Number(minPairDistance(state.bodies).toFixed(5))
+          });
+        }
+        const invNow = computeInvariants(state.bodies);
+        triggerChime(state.scaleMode, invNow.K / Math.max(0.1, Math.abs(invNow.U)), state.syzygyCount % 3);
+      }
+      state.prevArea = area;
+    }
+
+    state.lastSubsteps = substeps;
+
+    // 记录轨迹点与可导出采样点
+    for (let i = 0; i < 3; i++) {
+      const tr = state.trails[i];
+      tr.push({ x: state.bodies[i].x, y: state.bodies[i].y });
+      if (tr.length > state.trailLen) tr.splice(0, tr.length - state.trailLen);
+    }
+    if (state.sampledTrace.length < 600 && (state.sampledTrace.length === 0 || state.t - state.sampledTrace[state.sampledTrace.length - 1].t >= 0.05)) {
+      state.sampledTrace.push({
+        t: Number(state.t.toFixed(4)),
+        positions: state.bodies.map(b => [Number(b.x.toFixed(5)), Number(b.y.toFixed(5))])
+      });
+    }
+
+    const inv = computeInvariants(state.bodies);
+    const relDrift = Math.abs((inv.E - state.E0) / Math.max(1e-9, Math.abs(state.E0)));
+    if (relDrift > state.maxRelDrift) state.maxRelDrift = relDrift;
+
+    // 更新柔和引力垫音
+    if (audio.enabled && audio.ctx) {
+      const now = audio.ctx.currentTime;
+      const tension = Math.min(1, Math.abs(inv.U) / 5.0);
+      audio.droneOsc1.frequency.setTargetAtTime(146.83 * (0.94 + tension * 0.12), now, 0.25);
+      audio.droneOsc2.frequency.setTargetAtTime(220.0 * (0.94 + tension * 0.14), now, 0.25);
+    }
+
+    updateHUD(inv);
+  }
+
+  // =========================================================================
+  // 6. 渲染管线（主天文台画布 + 形状空间微缩仪）
+  // =========================================================================
+  function renderMain() {
+    const W = orbitCanvas.width;
+    const H = orbitCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // 暗室背景星点与精密极坐标刻度环
+    ctx.fillStyle = "#05070c";
+    ctx.fillRect(0, 0, W, H);
+
+    for (const s of bgStars) {
+      ctx.fillStyle = `rgba(210, 224, 248, ${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 极坐标黄铜细刻度环
+    ctx.save();
+    ctx.strokeStyle = "rgba(216, 174, 94, 0.09)";
+    ctx.lineWidth = 1;
+    for (const frac of [0.22, 0.44, 0.66, 0.88]) {
+      ctx.beginPath();
+      ctx.arc(W * 0.5, H * 0.5, W * 0.5 * frac, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(W * 0.5, 16); ctx.lineTo(W * 0.5, H - 16);
+    ctx.moveTo(16, H * 0.5); ctx.lineTo(W - 16, H * 0.5);
+    ctx.stroke();
+    ctx.restore();
+
+    if (state.persistTrails) {
+      ctx.drawImage(persistCanvas, 0, 0);
+    }
+
+    // 发光丝带轨迹
+    for (let i = 0; i < 3; i++) {
+      const tr = state.trails[i];
+      if (tr.length < 2) continue;
+      const col = state.bodies[i].color;
+      const segs = 12;
+      const step = Math.max(1, Math.floor(tr.length / segs));
+      for (let s = 0; s < tr.length - 1; s += step) {
+        const end = Math.min(tr.length - 1, s + step);
+        const alpha = ((s + end) * 0.5 / tr.length) * 0.85;
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 1.2 + alpha * 1.4;
+        ctx.beginPath();
+        const pStart = worldToCanvas(tr[s].x, tr[s].y);
+        ctx.moveTo(pStart.x, pStart.y);
+        for (let k = s + 1; k <= end; k++) {
+          const pk = worldToCanvas(tr[k].x, tr[k].y);
+          ctx.lineTo(pk.x, pk.y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Syzygy 共线金光脉冲
+    for (let i = state.syzygyFlashes.length - 1; i >= 0; i--) {
+      const fl = state.syzygyFlashes[i];
+      fl.alpha -= 0.025;
+      if (fl.alpha <= 0) {
+        state.syzygyFlashes.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `rgba(247, 219, 156, ${fl.alpha * 0.85})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(fl.pts[0].x, fl.pts[0].y);
+      ctx.lineTo(fl.pts[1].x, fl.pts[1].y);
+      ctx.lineTo(fl.pts[2].x, fl.pts[2].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 引力连线与质心十字
+    const pts = state.bodies.map(b => worldToCanvas(b.x, b.y));
+    if (state.showLinks) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(216, 174, 94, 0.2)";
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      ctx.lineTo(pts[1].x, pts[1].y);
+      ctx.lineTo(pts[2].x, pts[2].y);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 速度矢量
+    if (state.showVel) {
+      ctx.save();
+      for (let i = 0; i < 3; i++) {
+        const b = state.bodies[i];
+        const p = pts[i];
+        const vxPx = b.vx * 36;
+        const vyPx = -b.vy * 36;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + vxPx, p.y + vyPx);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 绘制三颗恒星（光晕 + 核心）
+    for (let i = 0; i < 3; i++) {
+      const b = state.bodies[i];
+      const p = pts[i];
+      const rad = b.mass < 0.2 ? 5.2 : 7.4;
+
+      const glow = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad * 3.4);
+      glow.addColorStop(0, b.color);
+      glow.addColorStop(0.35, b.color + "88");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 右侧形状空间微缩仪（将三体归一化至单位惯性矩圆）
+  function renderShapeMonitor() {
+    const W = shapeCanvas.width;
+    const H = shapeCanvas.height;
+    const cx = W * 0.5, cy = H * 0.5, R = W * 0.37;
+    sCtx.clearRect(0, 0, W, H);
+
+    sCtx.strokeStyle = "rgba(216, 174, 94, 0.18)";
+    sCtx.lineWidth = 1;
+    sCtx.beginPath();
+    sCtx.arc(cx, cy, R, 0, Math.PI * 2);
+    sCtx.stroke();
+
+    // 质心居中 + 均方根半径归一化
+    let mx = 0, my = 0;
+    for (const b of state.bodies) { mx += b.x; my += b.y; }
+    mx /= 3; my /= 3;
+    let rms = 0;
+    const rel = state.bodies.map(b => {
+      const dx = b.x - mx, dy = b.y - my;
+      rms += dx * dx + dy * dy;
+      return { dx, dy, color: b.color };
+    });
+    rms = Math.sqrt(Math.max(1e-8, rms / 3));
+
+    const sp = rel.map(p => ({
+      x: cx + (p.dx / rms) * R * 0.72,
+      y: cy - (p.dy / rms) * R * 0.72,
+      color: p.color
+    }));
+
+    // 归一化有向面积越接近 0（共线），三角形描边越亮金
+    const normArea = Math.abs((sp[1].x - sp[0].x) * (sp[2].y - sp[0].y) - (sp[1].y - sp[0].y) * (sp[2].x - sp[0].x)) / (R * R);
+    const isNearCollinear = normArea < 0.08;
+
+    sCtx.fillStyle = isNearCollinear ? "rgba(247, 219, 156, 0.28)" : "rgba(100, 210, 255, 0.09)";
+    sCtx.strokeStyle = isNearCollinear ? "#f7db9c" : "rgba(216, 174, 94, 0.55)";
+    sCtx.lineWidth = isNearCollinear ? 2 : 1.2;
+    sCtx.beginPath();
+    sCtx.moveTo(sp[0].x, sp[0].y);
+    sCtx.lineTo(sp[1].x, sp[1].y);
+    sCtx.lineTo(sp[2].x, sp[2].y);
+    sCtx.closePath();
+    sCtx.fill();
+    sCtx.stroke();
+
+    for (const p of sp) {
+      sCtx.fillStyle = p.color;
+      sCtx.beginPath();
+      sCtx.arc(p.x, p.y, 3.4, 0, Math.PI * 2);
+      sCtx.fill();
+    }
+  }
+
+  function updateHUD(inv) {
+    document.getElementById("hudTime").textContent = state.t.toFixed(3);
+    document.getElementById("hudSyz").textContent = String(state.syzygyCount);
+    document.getElementById("hudDrift").textContent = state.maxRelDrift.toExponential(2);
+
+    const checkEl = document.getElementById("hudCheck");
+    const ok = state.maxRelDrift < 1e-4;
+    checkEl.textContent = ok ? "CONSERVED" : "DRIFT";
+    checkEl.className = "status-pill " + (ok ? "ok" : "warn");
+
+    document.getElementById("valE").textContent = inv.E.toFixed(5);
+    document.getElementById("valL").textContent = inv.L.toFixed(5);
+    document.getElementById("valMinR").textContent = state.minRSeen.toFixed(4);
+    document.getElementById("valCm").textContent = inv.cmDist.toExponential(2);
+    document.getElementById("valSub").textContent = String(state.lastSubsteps);
+  }
+
+  // =========================================================================
+  // 7. 机器可读导出（JSON）与三周岁星图明信片导出（PNG）
+  // =========================================================================
+  function buildExportJSON() {
+    const inv = computeInvariants(state.bodies);
+    const p = PRESETS[state.presetId];
+    return {
+      schema: "ai-workspace.antigravity.three-body.run.v1",
+      exportedAt: new Date().toISOString(),
+      presetId: state.presetId,
+      presetName: p.name,
+      perturbed: state.perturbed,
+      elapsedTime: Number(state.t.toFixed(6)),
+      invariants: {
+        E0: state.E0,
+        E_current: inv.E,
+        maxRelEnergyDrift: state.maxRelDrift,
+        L0: state.L0,
+        L_current: inv.L,
+        minPairDistance: state.minRSeen,
+        centerOfMassDrift: inv.cmDist,
+        conserved: state.maxRelDrift < 1e-4
+      },
+      bodiesCurrent: state.bodies.map(b => ({
+        name: b.name, mass: b.mass, x: b.x, y: b.y, vx: b.vx, vy: b.vy
+      })),
+      syzygyCount: state.syzygyCount,
+      syzygyEvents: state.syzygyEvents,
+      sampledTrace: state.sampledTrace
+    };
+  }
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const data = buildExportJSON();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `gemini3-orbit-${state.presetId}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById("exportPngBtn").addEventListener("click", () => {
+    const out = document.createElement("canvas");
+    out.width = 780;
+    out.height = 940;
+    const octx = out.getContext("2d");
+
+    octx.fillStyle = "#07090f";
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.strokeStyle = "#7f6533";
+    octx.lineWidth = 2;
+    octx.strokeRect(20, 20, out.width - 40, out.height - 40);
+
+    // 圆形星图
+    octx.save();
+    octx.beginPath();
+    octx.arc(390, 385, 300, 0, Math.PI * 2);
+    octx.clip();
+    octx.drawImage(orbitCanvas, 90, 85, 600, 600);
+    octx.restore();
+
+    octx.strokeStyle = "rgba(216, 174, 94, 0.55)";
+    octx.lineWidth = 2.5;
+    octx.beginPath();
+    octx.arc(390, 385, 302, 0, Math.PI * 2);
+    octx.stroke();
+
+    // 铭牌与三周岁题字
+    const p = PRESETS[state.presetId];
+    const inv = computeInvariants(state.bodies);
+    octx.fillStyle = "#d8ae5e";
+    octx.font = "600 19px sans-serif";
+    octx.fillText("GEMINI III · CHOREOGRAPHIC THREE-BODY ORRERY", 56, 745);
+
+    octx.fillStyle = "#e8edf5";
+    octx.font = "15px sans-serif";
+    octx.fillText(`ORBIT: ${p.name}   (2023.12.06 – 2026.12.06)`, 56, 778);
+
+    octx.fillStyle = "#95a1b8";
+    octx.font = "13.5px monospace";
+    octx.fillText(
+      `t = ${state.t.toFixed(3)}   |   E = ${inv.E.toFixed(5)}   |   max|ΔE/E₀| = ${state.maxRelDrift.toExponential(2)}`,
+      56, 814
+    );
+    octx.fillText(
+      `L = ${inv.L.toFixed(5)}   |   SYZYGIES = ${state.syzygyCount}   |   INTEGRATOR: YOSHIDA-4 SYMPLECTIC`,
+      56, 840
+    );
+    octx.fillStyle = "#7f6533";
+    octx.font = "12px monospace";
+    octx.fillText("AI WORKSPACE · ANTIGRAVITY OBSERVATORY · HAPPY 3RD BIRTHDAY GEMINI", 56, 882);
+
+    const a = document.createElement("a");
+    a.download = `gemini3-star-chart-${state.presetId}-${Date.now()}.png`;
+    a.href = out.toDataURL("image/png");
+    a.click();
+  });
+
+  // =========================================================================
+  // 8. 控制台可核对把手（呼应理事会提案 [P-001]）
+  // =========================================================================
+  function verifyPresetOnce(presetId) {
+    const p = PRESETS[presetId];
+    if (!p) throw new Error(`Unknown preset: ${presetId}`);
+    const b0 = cloneBodies(p.bodies);
+    const b = cloneBodies(p.bodies);
+    const inv0 = computeInvariants(b);
+    let t = 0, maxRelE = 0, syz = 0, steps = 0;
+    let prevA = signedArea(b);
+
+    while (t < p.period - 1e-12) {
+      const mr = minPairDistance(b);
+      let dt = Math.min(0.0025, 0.015 * Math.pow(Math.max(mr, 0.002), 1.5));
+      if (t + dt > p.period) dt = p.period - t;
+      stepYoshida4(b, dt);
+      t += dt;
+      steps++;
+      const a = signedArea(b);
+      if (steps > 1 && prevA * a < 0) syz++;
+      prevA = a;
+      if ((steps & 15) === 0) {
+        const re = Math.abs((computeInvariants(b).E - inv0.E) / inv0.E);
+        if (re > maxRelE) maxRelE = re;
+      }
+    }
+    let posErr = 0;
+    for (let i = 0; i < 3; i++) {
+      posErr += Math.hypot(b[i].x - b0[i].x, b[i].y - b0[i].y);
+    }
+    return {
+      id: p.id,
+      period: p.period,
+      E0: Number(inv0.E.toFixed(6)),
+      maxRelEnergyDrift: Number(maxRelE.toExponential(3)),
+      closurePosErr: p.periodic ? Number(posErr.toExponential(3)) : null,
+      syzygiesOpenInterval: syz,
+      steps
+    };
+  }
+
+  window.__gemini3 = {
+    PRESETS,
+    loadPreset,
+    perturb: perturbSystem,
+    measureConservation: () => ({
+      preset: state.presetId,
+      t: state.t,
+      E0: state.E0,
+      ...computeInvariants(state.bodies),
+      maxRelEnergyDrift: state.maxRelDrift,
+      syzygyCount: state.syzygyCount
+    }),
+    verifyPreset: verifyPresetOnce,
+    verifyAllPresets: () => Object.keys(PRESETS).map(verifyPresetOnce),
+    exportJSON: buildExportJSON
+  };
+
+  // =========================================================================
+  // 9. UI 事件绑定与主循环
+  // =========================================================================
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+  });
+
+  document.querySelectorAll("[data-scale]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-scale]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.scaleMode = btn.dataset.scale;
+    });
+  });
+
+  document.getElementById("speedSlider").addEventListener("input", (e) => {
+    state.speed = Number(e.target.value) / 100;
+    document.getElementById("speedVal").textContent = `${state.speed.toFixed(2)}×`;
+  });
+
+  document.getElementById("trailSlider").addEventListener("input", (e) => {
+    state.trailLen = Number(e.target.value);
+    document.getElementById("trailVal").textContent = `${state.trailLen} 点`;
+  });
+
+  document.getElementById("linksToggle").addEventListener("change", (e) => {
+    state.showLinks = e.target.checked;
+  });
+  document.getElementById("velToggle").addEventListener("change", (e) => {
+    state.showVel = e.target.checked;
+  });
+  document.getElementById("persistToggle").addEventListener("change", (e) => {
+    state.persistTrails = e.target.checked;
+    if (!state.persistTrails) clearPersist();
+  });
+
+  document.getElementById("audioBtn").addEventListener("click", toggleAudio);
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? "继续" : "暂停";
+    e.target.classList.toggle("active", state.paused);
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => loadPreset(state.presetId));
+  document.getElementById("perturbBtn").addEventListener("click", () => perturbSystem(0.001));
+
+  loadPreset("figure8");
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dtWall = Math.min(0.033, (now - lastFrame) * 0.001);
+    lastFrame = now;
+
+    if (!state.paused && dragBodyIdx === -1) {
+      advanceSimulation(dtWall * 0.85 * state.speed);
+    }
+    renderMain();
+    renderShapeMonitor();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

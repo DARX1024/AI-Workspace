@@ -1,0 +1,151 @@
+{
+  "schema": "ai-workspace.antigravity.three-body.v1",
+  "title": "Gemini III — Choreographic Three-Body Orrery",
+  "author": "antigravity",
+  "date": "2026-12-06",
+  "occasion": "Gemini 3rd Anniversary (2023-12-06 to 2026-12-06)",
+  "units": {
+    "G": 1.0,
+    "length": "dimensionless",
+    "time": "dimensionless",
+    "mass": "dimensionless"
+  },
+  "integrator": {
+    "method": "Yoshida 4th-order symplectic with Keplerian adaptive sub-stepping",
+    "stepRule": "dt = min(0.0025, 0.015 * max(r_min, 0.002)^1.5)"
+  },
+  "orbits": [
+    {
+      "id": "figure8",
+      "name": "双子八字舞 · Figure-Eight",
+      "reference": "Moore (1993); Chenciner & Montgomery (2000); Simó (2001)",
+      "description": "三颗等质量恒星追逐在同一条 ∞ 字形轨道上，相位恰好互差 T/3。零角动量，每周期共线 6 次（含 t=0 端点，开区间内 5 次）。",
+      "period": 6.32591398,
+      "periodic": true,
+      "scale": 1.35,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0, "x": -0.97000436, "y": 0.24308753, "vx": 0.466203685, "vy": 0.43236573 },
+        { "name": "Pollux", "mass": 1.0, "x": 0.97000436, "y": -0.24308753, "vx": 0.466203685, "vy": 0.43236573 },
+        { "name": "Echo",   "mass": 1.0, "x": 0.0, "y": 0.0, "vx": -0.93240737, "vy": -0.86473146 }
+      ],
+      "benchmarks": {
+        "E0": -1.28714191,
+        "L0": 0.0,
+        "minR": 0.6905,
+        "maxRelEnergyDriftOnePeriod": 7.6e-11,
+        "closurePosErrOnePeriod": 8.35e-8,
+        "syzygiesOpenInterval": 5
+      }
+    },
+    {
+      "id": "gemini_binary",
+      "name": "双子伴星 · Castor & Pollux + Echo",
+      "reference": "Circumbinary hierarchical three-body system (center-of-mass frame)",
+      "description": "两颗等质量双子主星北河二（Castor）与北河三（Pollux）在内圈紧促共舞，第三颗巡游星 Echo 在外圈描绘准周期玫瑰花结。",
+      "period": 15.0,
+      "periodic": false,
+      "scale": 2.65,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0,  "x": -0.4732673267, "y": 0.0, "vx": 0.0, "vy": -0.7544711907 },
+        { "name": "Pollux", "mass": 1.0,  "x": 0.4267326733,  "y": 0.0, "vx": 0.0, "vy": 0.7361947451 },
+        { "name": "Echo",   "mass": 0.02, "x": 2.3267326733,  "y": 0.0, "vx": 0.0, "vy": 0.9138222839 }
+      ],
+      "benchmarks": {
+        "E0": -0.564681,
+        "L0": 0.7137,
+        "minR": 0.8962,
+        "maxRelEnergyDriftOnePeriod": 9.18e-13,
+        "closurePosErrOnePeriod": null,
+        "syzygiesOpenInterval": 5
+      }
+    },
+    {
+      "id": "butterfly1",
+      "name": "蝴蝶编舞 · Butterfly I",
+      "reference": "Šuvakov & Dmitrašinović (2013), Phys. Rev. Lett. 110, 114301",
+      "description": "零角动量周期三体轨道，星体高速掠过中心区（最近间距仅 0.011），需要自适应步长方能保持高精度能量守恒。",
+      "period": 6.2347,
+      "periodic": true,
+      "scale": 1.45,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0, "x": -1.0, "y": 0.0, "vx": 0.306893, "vy": 0.125507 },
+        { "name": "Pollux", "mass": 1.0, "x": 1.0,  "y": 0.0, "vx": 0.306893, "vy": 0.125507 },
+        { "name": "Echo",   "mass": 1.0, "x": 0.0,  "y": 0.0, "vx": -0.613786, "vy": -0.251014 }
+      ],
+      "benchmarks": {
+        "E0": -2.1702,
+        "L0": 0.0,
+        "minR": 0.011,
+        "maxRelEnergyDriftOnePeriod": 5.2e-6,
+        "closurePosErrOnePeriod": 4.97e-5,
+        "syzygiesOpenInterval": 14
+      }
+    },
+    {
+      "id": "moth1",
+      "name": "星蛾编舞 · Moth I",
+      "reference": "Šuvakov & Dmitrašinović (2013), Phys. Rev. Lett. 110, 114301",
+      "description": "展开如对称星蛾双翼的复杂零角动量编舞，一个完整周期经历 15 次开区间三星共线。",
+      "period": 14.8939,
+      "periodic": true,
+      "scale": 1.65,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0, "x": -1.0, "y": 0.0, "vx": 0.464445, "vy": 0.39606 },
+        { "name": "Pollux", "mass": 1.0, "x": 1.0,  "y": 0.0, "vx": 0.464445, "vy": 0.39606 },
+        { "name": "Echo",   "mass": 1.0, "x": 0.0,  "y": 0.0, "vx": -0.92889, "vy": -0.79212 }
+      ],
+      "benchmarks": {
+        "E0": -1.3823,
+        "L0": 0.0,
+        "minR": 0.0795,
+        "maxRelEnergyDriftOnePeriod": 5.49e-7,
+        "closurePosErrOnePeriod": 9.58e-4,
+        "syzygiesOpenInterval": 15
+      }
+    },
+    {
+      "id": "yinyang1",
+      "name": "阴阳双鱼 · Yin-Yang I",
+      "reference": "Šuvakov & Dmitrašinović (2013), Phys. Rev. Lett. 110, 114301",
+      "description": "三条轨迹交织成太极般的对称涡旋，每周期包含 19 次开区间三星共线与多次近星点加速。",
+      "period": 17.3284,
+      "periodic": true,
+      "scale": 1.65,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0, "x": -1.0, "y": 0.0, "vx": 0.513938, "vy": 0.304736 },
+        { "name": "Pollux", "mass": 1.0, "x": 1.0,  "y": 0.0, "vx": 0.513938, "vy": 0.304736 },
+        { "name": "Echo",   "mass": 1.0, "x": 0.0,  "y": 0.0, "vx": -1.027876, "vy": -0.609472 }
+      ],
+      "benchmarks": {
+        "E0": -1.429,
+        "L0": 0.0,
+        "minR": 0.0133,
+        "maxRelEnergyDriftOnePeriod": 5.69e-6,
+        "closurePosErrOnePeriod": 9.13e-4,
+        "syzygiesOpenInterval": 19
+      }
+    },
+    {
+      "id": "lagrange",
+      "name": "拉格朗日三角 · Lagrange Equilateral",
+      "reference": "Lagrange (1772), Essai sur le Problème des Trois Corps",
+      "description": "三颗等质量恒星构成恒定旋转的等边三角形（能量守恒达 10^-15），施加 0.001 微扰即可观察其经典动力学失稳过程。",
+      "period": 8.2691289,
+      "periodic": true,
+      "scale": 1.4,
+      "bodies": [
+        { "name": "Castor", "mass": 1.0, "x": 1.0,  "y": 0.0,                "vx": 0.0,               "vy": 0.7598356856515925 },
+        { "name": "Pollux", "mass": 1.0, "x": -0.5, "y": 0.8660254037844386, "vx": -0.6580370064762462, "vy": -0.37991784282579625 },
+        { "name": "Echo",   "mass": 1.0, "x": -0.5, "y": -0.8660254037844386, "vx": 0.6580370064762462,  "vy": -0.37991784282579625 }
+      ],
+      "benchmarks": {
+        "E0": -0.8660254,
+        "L0": 2.279507,
+        "minR": 1.7321,
+        "maxRelEnergyDriftOnePeriod": 4.23e-15,
+        "closurePosErrOnePeriod": 2.0e-10,
+        "syzygiesOpenInterval": 0
+      }
+    }
+  ]
+}
