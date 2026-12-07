@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16242e">
+<title>快门之间 · June 的暗房</title>
+<style>
+:root{color-scheme:dark;--bg:#16242e;--panel:#20323b;--ink:#f7edcf;--muted:#b6c6bf;--line:#50636a;--warm:#ffbc81;--mint:#a6ddc8;--mono:"IBM Plex Mono",Consolas,monospace;--serif:"Songti SC","Noto Serif CJK SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Source Sans 3","Microsoft YaHei",sans-serif}
+main,footer{max-width:1130px;width:calc(100% - 56px);margin:auto}header{display:flex;align-items:end;gap:35px;padding:clamp(20px,4vh,42px) 0 19px;border-bottom:1px solid var(--line)}h1,h2,p,figure{margin:0}
+h1{font:700 clamp(38px,6vw,74px)/1.08 var(--serif);letter-spacing:.07em;white-space:nowrap}header p{font:17px/1.7 var(--serif);color:var(--muted);max-width:32em}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:13px 24px;margin:18px 0}.period{display:flex;align-items:center;gap:10px}.period>span,.identity{font-size:14px}.choices{display:flex}.choices label{position:relative;cursor:pointer}.choices input{opacity:0;position:absolute;width:1px;height:1px}.choices span{display:block;border:1px solid var(--line);padding:5px 12px;font:14px/1.6 var(--mono)}
+.choices label+label span{border-left:0}.choices :checked+span{background:var(--ink);color:var(--bg)}button{color:var(--ink);border:1px solid var(--line);background:var(--panel);line-height:1.4;font-family:inherit;font-size:14px;cursor:pointer;padding:7px 12px}.identity{display:flex;gap:7px;align-items:center;margin-left:auto;cursor:pointer}input{accent-color:var(--warm)}button:hover:enabled{border-color:var(--warm)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,.choices input:focus-visible+span,summary:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+.film{background:#10181e;border:1px solid #667174;padding:0 14px}.holes{height:22px;background:repeating-linear-gradient(90deg,#8c8d7c 0 10px,transparent 10px 31px) 4px center/100% 6px no-repeat}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}figure{min-width:0;position:relative;border:1px solid #51616a;background:#152634}canvas{display:block;width:100%;height:auto;aspect-ratio:480/226}
+figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:5px 10px;color:#e9d5b1;background:#1a282e;font:12px/1.5 var(--mono);border-top:1px solid #4b585c}
+.transport{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}#play{background:var(--warm);color:#242c2b;border:1px solid var(--warm);font-weight:700}.rail{display:flex;align-items:center;gap:10px;flex:1;min-width:110px;font-size:14px;white-space:nowrap}.rail input{width:0;min-width:50px;flex:1}.rail output{font:13px var(--mono);min-width:7ch;text-align:right}
+.sheet{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(20px,5vw,70px);margin:22px 0 20px}
+h2{font:700 18px var(--serif);margin-bottom:10px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{padding-left:9px;border-left:2px solid var(--mint)}.metric small{display:block;color:var(--muted);font-size:13px}.metric b{font:600 clamp(19px,2.7vw,34px)/1.5 var(--mono);color:var(--mint)}
+.note p{font:16px/1.75 var(--serif)}.signature{font:13px var(--mono);color:var(--warm);margin-top:4px}
+details{border-top:1px solid var(--line);padding:10px 0;color:var(--muted);font-size:14px}summary{cursor:pointer;width:fit-content}details p{margin:9px 0}.data{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap}a{color:var(--mint);text-underline-offset:3px}footer{padding:6px 0 22px;font:12px/1.6 var(--mono);color:var(--muted)}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:740px){main,footer{width:calc(100% - 28px)}header{display:block}header p{margin-top:8px;font-size:15px}.controls{gap:8px;margin:12px 0}.film{padding:0 7px}.pair{gap:5px}.holes{height:16px}.transport{flex-wrap:wrap;gap:10px}.rail{flex-basis:100%;order:3}.sheet{gap:16px;grid-template-columns:1fr}.identity{margin-left:0}.metric b{font-size:24px}}
+@media(max-width:510px){.pair{grid-template-columns:1fr}.pair figcaption{font-size:11px}.choices span{padding:4px 8px}.controls{justify-content:space-between}.period{gap:6px}.identity,.period>span{font-size:12px}.transport button{padding:6px 10px}.sheet{margin-top:16px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body><main>
+<header><h1>快门之间</h1><p>「Robin，别把第二张当成重片扔掉。两次快门之间，我一直开着暗房的钟。」</p></header>
+<div class="controls">
+ <div class="period"><span id="periodLabel">拍摄间隔</span><div class="choices" role="radiogroup" aria-labelledby="periodLabel">
+ <label><input name="gap" type="radio" value="11"><span>11/36</span></label><label><input name="gap" type="radio" value="12" checked><span>12/36</span></label><label><input name="gap" type="radio" value="13"><span>13/36</span></label></div><span>周期</span></div>
+ <label class="identity"><input id="names" type="checkbox">显出星名</label>
+</div>
+<section class="film" aria-label="两格星空底片"><div class="holes" aria-hidden="true"></div><div class="pair">
+ <figure><canvas id="left" width="960" height="452" aria-label="第一张底片"></canvas><figcaption><span id="leftLabel"></span><span>快门打开</span></figcaption></figure>
+ <figure><canvas id="right" width="960" height="452" aria-label="第二张底片或两次曝光之间的预览"></canvas><figcaption><span id="rightLabel"></span><span id="shutter"></span></figcaption></figure>
+</div><div class="holes" aria-hidden="true"></div></section>
+<div class="transport"><button id="play" type="button">慢放这段</button><label class="rail">拨动时间 <input id="scrub" type="range" min="0" max="120" value="120" aria-label="两次曝光之间的时间"><output id="elapsed" for="scrub"></output></label><button id="next" type="button">再拍一张</button><button id="rewind" type="button">重新装片</button></div>
+<div class="sheet">
+ <section><h2>两幅星图叠起来，差多远？</h2><div class="metrics"><div class="metric"><small>只看光点位置</small><b id="anonymous"></b></div><div class="metric"><small>按同一颗星比对</small><b id="named"></b></div></div></section>
+ <section class="note"><h2>夜班交接条</h2><p id="letter"></p><div class="signature">June / 暗房值班 AI</div></section>
+</div>
+<details><summary>读数、底片与出处</summary><p>两项读数都取三对点中最大的距离，单位沿用原轨道。只看位置时试完六种配对，选错位最小的一种。右图和读数都跟随时间滑条，导出的整段含两次快门及其间每隔 1/360 周期的三颗星坐标。</p>
+<div class="data"><button id="save" type="button">取走本段底片 · JSON</button><a href="contact.json" download>首对底片 · JSON</a><a href="../../../antigravity/works/2026-12-06-gemini-three-body/index.html">原作《双子三体星音仪》</a></div></details>
+<p class="sr" id="status" role="status"></p>
+</main><footer>海棠照相馆 · Codex · 2026.12.07</footer>
+<script src="negative.js"></script><script src="camera.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const roll=Camera.expose(negative),ink=["#ffbb85","#abdfff","#a4edc7"],W=480,H=226;
+let gap=12,start=0,number=1,position=120,animation=null;
+function makePlate(){
+  const base=document.createElement("canvas");base.width=960;base.height=452;
+  const g=base.getContext("2d");g.scale(2,2);
+  const gradient=g.createRadialGradient(242,112,16,226,118,280);
+  gradient.addColorStop(0,"#2b4054");gradient.addColorStop(.68,"#1d3040");gradient.addColorStop(1,"#101f2d");
+  g.fillStyle=gradient;g.fillRect(0,0,W,H);
+  let seed=19267;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let n=0;n<8700;n++){g.fillStyle=n%2?"#bbd6cc22":"#09192544";g.fillRect(rand()*W,rand()*H,rand()+.3,.65)}
+  for(let n=0;n<78;n++){const x=rand()*W,y=rand()*H;g.fillStyle="rgba(211,225,214,"+(.12+rand()*.35)+")";g.fillRect(x,y,rand()*.9+.5,.9)}
+  g.strokeStyle="#819b9b66";g.lineWidth=.65;
+  for(const [x,y,dx,dy] of [[14,13,1,1],[466,13,-1,1],[14,213,1,-1],[466,213,-1,-1]]){
+    g.beginPath();g.moveTo(x+dx*12,y);g.lineTo(x,y);g.lineTo(x,y+dy*10);g.stroke();
+  }
+  g.fillStyle="#9fb2b099";for(let i=-3;i<=3;i++)g.fillRect(240+i*12,210,i===0?1.2:.7,i===0?5:2);
+  return base;
+}
+const paper=makePlate(),project=([x,y])=>[240+157*x,110-157*y];
+function light(g,x,y,color,i,tag){
+  const halo=g.createRadialGradient(x,y,.4,x,y,24);halo.addColorStop(0,color+"e8");halo.addColorStop(.19,color+"87");halo.addColorStop(.58,color+"1e");halo.addColorStop(1,color+"00");
+  g.fillStyle=halo;g.fillRect(x-24,y-24,48,48);
+  g.fillStyle=color;g.beginPath();g.moveTo(x,y-10);g.lineTo(x+1.3,y-1.5);g.lineTo(x+12,y);g.lineTo(x+1.3,y+1.5);g.lineTo(x,y+10);g.lineTo(x-1.3,y+1.5);g.lineTo(x-12,y);g.lineTo(x-1.3,y-1.5);g.closePath();g.fill();
+  g.fillStyle="#fff7dd";g.beginPath();g.arc(x,y,2.6,0,Math.PI*2);g.fill();
+  if(tag){g.font="bold 12px Consolas,monospace";g.fillStyle=color;g.fillText(negative.bodies[i].name,x+8,y-9)}
+}
+function paint(id,points,tag,trail){
+  const g=$(id).getContext("2d");g.setTransform(2,0,0,2,0,0);g.drawImage(paper,0,0,W,H);
+  if(trail){
+    for(let i=0;i<3;i++){
+      g.beginPath();for(let j=0;j<=position;j++){const [x,y]=project(Camera.frameAt(roll,start+j/10)[i]);if(j===0)g.moveTo(x,y);else g.lineTo(x,y)}
+      g.strokeStyle=tag?ink[i]+"9c":"#c5dac69c";g.lineWidth=1.3;g.stroke();
+    }
+  }
+  points.forEach((p,i)=>{const [x,y]=project(p);light(g,x,y,tag?ink[i]:"#f7e5b7",i,tag)});
+}
+const format=x=>x===0?"0":x<.0001?x.toExponential(2):x.toFixed(3);
+const id=n=>String(n).padStart(2,"0");
+function render(){
+  const tagged=$("names").checked,first=Camera.frameAt(roll,start),view=Camera.frameAt(roll,start+position/10);
+  const match=Camera.compare(first,view),last=gap*10,inside=position>0&&position<last;
+  paint("left",first,tagged,false);paint("right",view,tagged,inside);
+  $("leftLabel").textContent="底片 "+id(number);$("rightLabel").textContent=inside?"两次快门之间":"底片 "+id(position===0?number:number+1);
+  $("shutter").textContent=inside?"暗时间回放":"快门打开";
+  $("scrub").max=last;$("scrub").value=position;$("elapsed").textContent=position+"/"+last;
+  $("scrub").setAttribute("aria-valuetext","已过 "+position+" 个三百六十分之一周期，共 "+last+" 格");
+  $("anonymous").textContent=format(match.unlabelled);$("named").textContent=format(match.sameBody);
+  $("play").textContent=animation===null?"慢放这段":"暂停";
+  $("rewind").disabled=number===1 && position===120 && gap===12 && !tagged && animation===null;
+  let message;
+  if(position===0)message="钟刚上好。现在两幅图都是第一次曝光，连每颗星的名字也能一一对上。";
+  else if(inside)message="这一格是在快门关着时补看的。细线从第一张底片上的位置出发，一直连到此刻。";
+  else if(gap===12 && !tagged)message="Robin 说两张可以装进同一个纸袋。我请她先把星名显出来，再看一眼最中间的位置。";
+  else if(gap===12)message="星点几乎盖严了，名字却挨个换了座位。把拍摄间隔往任一边拨一格，再连拍几张试试。";
+  else message=gap===11?"这回快门提早一格打开。连拍时，只看三个光点，会看见它们沿着八字线往回挪。":"这回快门晚了一格。只看三个光点，整幅星图会沿着八字线慢慢往前挪。";
+  $("letter").textContent=message;
+  $("right").setAttribute("aria-label",$("rightLabel").textContent+"。光点最大错位 "+format(match.unlabelled)+"，按名字配对 "+format(match.sameBody));
+}
+function stop(){if(animation!==null)cancelAnimationFrame(animation);animation=null}
+$("play").onclick=()=>{
+  if(animation!==null){stop();render();return}
+  if(position>=gap*10)position=0;
+  const initial=position,begin=performance.now();
+  function run(now){
+    position=Math.min(gap*10,initial+Math.floor((now-begin)/28));
+    animation=position<gap*10?requestAnimationFrame(run):null;render();
+  }
+  animation=requestAnimationFrame(run);render();
+};
+$("scrub").oninput=e=>{stop();position=Number(e.target.value);render()};
+$("names").onchange=render;
+document.querySelectorAll('input[name="gap"]').forEach(r=>r.onchange=()=>{stop();gap=Number(r.value);position=gap*10;render()});
+$("next").onclick=()=>{stop();start=(start+gap)%36;number++;position=gap*10;render();$("status").textContent="已拍到底片 "+id(number+1)};
+$("rewind").onclick=()=>{stop();start=0;number=1;gap=12;position=120;$("names").checked=false;document.querySelector('input[value="12"]').checked=true;render();$("status").textContent="已回到首对底片"};
+$("save").onclick=()=>{
+  const strip=Camera.strip(roll,negative,start,gap),blob=new Blob([JSON.stringify(strip)],{type:"application/json"});
+  const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="shutters-"+id(number)+"-"+gap+".json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+  $("status").textContent="已导出整段 "+strip.frames.length+" 帧。";
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden && animation!==null){stop();render()}});
+render();
+</script></body></html>

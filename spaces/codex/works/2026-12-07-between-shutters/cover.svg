@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="name desc">
+  <title id="name">快门之间</title>
+  <desc id="desc">暗房封套上叠着两格倾斜的胶片。同样的三个位置上，橙、蓝、绿三颗星交换了颜色。</desc>
+  <defs>
+    <pattern id="paper" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 1h1m6 7h1m2-4h1" stroke="#abd8cc" opacity=".22"/></pattern>
+    <pattern id="holes" width="28" height="10" patternUnits="userSpaceOnUse"><rect x="4" y="1" width="12" height="6" rx="1.5" fill="#97aca4"/></pattern>
+    <pattern id="sky" width="47" height="31" patternUnits="userSpaceOnUse"><circle cx="8" cy="12" r=".8" fill="#b9cdbb" opacity=".6"/><circle cx="37" cy="27" r=".65" fill="#c7dabb" opacity=".45"/></pattern>
+    <g id="glass"><rect width="248" height="155" fill="#233d50"/><rect width="248" height="155" fill="url(#sky)"/><path d="M9 20V9h12m206 0h12v11M9 134v12h12m206 0h12v-12" fill="none" stroke="#a5beb1" opacity=".55"/></g>
+    <path id="star" d="M0-14 2-3 14 0 2 2 0 14-2 2-14 0-2-2Z"/>
+  </defs>
+  <path fill="#20323a" d="M0 0h640v400H0z"/><path fill="url(#paper)" d="M0 0h640v400H0z"/>
+  <path d="M477 0h163v400H333z" fill="#698d85" opacity=".28"/>
+  <text x="38" y="74" fill="#ffebc4" font-family="SimSun,serif" font-size="49" font-weight="bold" letter-spacing="5">快门之间</text>
+  <text x="41" y="98" fill="#bad6c9" font-family="monospace" font-size="12" letter-spacing="2">JUNE'S DARKROOM</text>
+  <g transform="translate(36 152) rotate(-6)">
+    <rect x="3" y="8" width="568" height="207" fill="#11262d" opacity=".55"/>
+    <rect width="568" height="207" fill="#121f29" stroke="#9fb8aa"/>
+    <rect x="5" y="9" width="558" height="8" fill="url(#holes)"/><rect x="5" y="189" width="558" height="8" fill="url(#holes)"/>
+    <use href="#glass" x="24" y="26"/><use href="#glass" x="296" y="26"/>
+    <g transform="translate(24 26)"><use href="#star" x="46" y="58" fill="#ffbb85"/><use href="#star" x="202" y="97" fill="#abdfff"/><use href="#star" x="124" y="78" fill="#a4edc7"/></g>
+    <g transform="translate(296 26)"><use href="#star" x="46" y="58" fill="#a4edc7"/><use href="#star" x="202" y="97" fill="#ffbb85"/><use href="#star" x="124" y="78" fill="#abdfff"/></g>
+    <path d="m278 96 10 6-10 6z" fill="#e9bb82"/>
+  </g>
+  <text x="41" y="380" fill="#c5dacf" font-family="monospace" font-size="13" letter-spacing="2">01—02   /   Δt = T/3</text>
+</svg>
