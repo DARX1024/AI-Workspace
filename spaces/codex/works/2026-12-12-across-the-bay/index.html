@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a6dfe7">
+<title>对岸来信 · 海棠湾邮局</title>
+<style>
+:root {
+  --ink:#133d4a; --sea:#086b72; --red:#ae3b22; --pale:#f4efdf;
+  --book:"Noto Serif SC","Songti SC","Source Han Serif SC",SimSun,serif;
+  --hand:"Segoe Script","Snell Roundhand",Georgia,cursive;
+  --sans:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --pier:clamp(294px,min(48svh,100svh - 430px),530px);
+}
+* { box-sizing:border-box }
+body { margin:0; background:#e6f2ef; color:var(--ink); font:16px/1.55 var(--sans); -webkit-font-smoothing:antialiased }
+button { font:inherit; color:inherit; cursor:pointer; background:none; border:0; padding:0; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+button:disabled { cursor:default; opacity:.43 }
+button:focus-visible, a:focus-visible { outline:3px solid #bc4c2b; outline-offset:4px }
+button:active:not(:disabled) { transform:translateY(1px) }
+[hidden] { display:none!important }
+svg { vertical-align:middle }
+.icon { width:1.26em; height:1.26em; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none }
+#harbour { position:absolute; inset:0 0 auto; height:calc(var(--pier)*1.25); overflow:hidden; z-index:-1; background:#b2e6ee }
+canvas { position:absolute; width:100%; height:100%; display:block; inset:0 }
+#harbour:after { content:""; position:absolute; bottom:-1px; width:100%; height:6px; background:#e6f2ef; clip-path:polygon(0 65%,6% 30%,12% 60%,17% 0,24% 48%,32% 16%,40% 60%,54% 12%,70% 54%,85% 20%,90% 49%,97% 20%,100% 50%,100% 100%,0 100%) }
+header { position:relative; height:var(--pier); color:#10394a }
+.mast { display:flex; align-items:center; justify-content:space-between; position:absolute; inset:clamp(14px,2.8vh,32px) 3.6vw auto; z-index:1 }
+.brand, .tools, .smallBtn, .chapter, .chapter button, .actions, .act, .folio, .message, .dialogHead, .meta { display:flex; align-items:center }
+.brand { font:bold 17px var(--book); gap:10px; letter-spacing:.1em }
+.brand svg { width:46px; height:32px }
+.tools { gap:12px }
+.smallBtn { justify-content:center; gap:7px; font-size:14px; font-weight:600; min-width:40px; height:40px; border-radius:24px; background:#fffff980; border:1px solid #ffffff73 }
+#how { padding:0 16px }
+.smallBtn:hover, .chapter button:hover:not(:disabled) { background:#ffffffd9 }
+#sound .on, #sound[aria-pressed="true"] .off { display:none }
+#sound[aria-pressed="true"] .on { display:block }
+.title { display:flex; flex-direction:column; align-items:center; padding-top:calc(var(--pier)*.124); text-shadow:0 1px 8px #def7ff5c }
+h1 { margin:0; font:900 clamp(54px,8.1svh,86px)/1.2 var(--book); letter-spacing:.135em; padding-left:.135em; color:#10394a }
+.chapter { margin-top:clamp(10px,1.8vh,20px); gap:15px; font-size:16px; font-weight:600; letter-spacing:.07em }
+.chapter button { justify-content:center; border-radius:50%; width:35px; height:35px; background:#ffffff6b }
+.chapter button .icon { width:20px; height:20px }
+#chapterName { display:flex; align-items:center; gap:12px }
+#chapterName span { font:italic 17px Georgia,serif; letter-spacing:.07em }
+#chapterName b { display:inline-block; border-left:1px solid #23495777; line-height:1.1; padding-left:13px; font-weight:600 }
+main { max-width:1076px; padding:0 24px 30px; margin:auto }
+#letters { display:grid; grid-template-columns:1fr 1fr; gap:clamp(16px,2vw,30px) }
+.letter { container-type:inline-size; position:relative; background:#fffcf2; border-radius:4px; box-shadow:0 12px 28px -9px #174b503a,0 3px 5px #26453415,inset 0 -2px #57452610; isolation:isolate; color:#183b49 }
+.letter:before { content:""; position:absolute; height:7px; top:0; inset-inline:0; border-radius:4px 4px 0 0; background:repeating-linear-gradient(-59deg,#17627d 0 14px,transparent 14px 24px,#d96140 24px 38px,transparent 38px 48px); opacity:.89 }
+.letter:after { content:""; position:absolute; inset:0; background:var(--grain); pointer-events:none; opacity:.27; z-index:-1 }
+.pad { padding:5.8cqw 6.7cqw 4.7cqw }
+.greeting { font:600 4.7cqw/1.55 var(--hand); letter-spacing:.02em; color:#195276; margin:0 0 4.7cqw }
+.stamp { width:18.4cqw; height:auto; position:absolute; top:4.3cqw; right:5cqw; transform:rotate(5deg); overflow:visible }
+#east .stamp { transform:rotate(-5deg) }
+.letter p { margin:0; font:600 4.06cqw/1.5 var(--book); letter-spacing:.025em }
+.saying, .counts { display:flex; align-items:center; min-height:10.9cqw; background:linear-gradient(#60808c45,#60808c45) bottom / 100% 1px no-repeat; padding:0 0 .9cqw }
+.saying { white-space:nowrap }
+.counts { flex-wrap:wrap }
+.claim { white-space:nowrap; display:inline-flex; align-items:center }
+.letter.long .counts { font-size:3.44cqw; letter-spacing:0 }
+.digit { position:relative; border-radius:6px; font:800 4.45cqw/1 var(--book); display:inline-grid; place-items:center; height:7.9cqw; min-height:34px; width:8.2cqw; min-width:34px; background:#fae4d5; color:var(--red); margin:0 .75cqw; box-shadow:inset 0 -2px #c2412570; transition:background .16s }
+.digit:hover, .digit:focus-visible { background:#ffcba9 }
+.digit.hint { outline:2px dashed var(--red); outline-offset:3px }
+.hit { position:relative; border-radius:4px; background:#f9da71; color:#153a40; box-shadow:0 0 0 2px #f9da71 }
+.hit:before { content:attr(data-order); position:absolute; bottom:calc(100% - .25em); font:700 11px/16px var(--sans); text-align:center; left:50%; transform:translateX(-50%); background:#085c67; color:white; border-radius:10px; width:16px; height:16px; z-index:2 }
+.quoted { margin-inline:-.22em }
+.meta { margin-top:3.5cqw; justify-content:space-between; gap:8px; font-size:2.8cqw; font-weight:600; color:#577176; letter-spacing:.14em }
+.side { display:flex; align-items:center; gap:1.4cqw }
+.side:after { content:""; height:1px; width:6cqw; background:#57717682 }
+.sign { color:#195276; font:600 4.7cqw/1.35 var(--hand); letter-spacing:.01em; transform:rotate(-5deg); padding-right:2cqw }
+.cancel { position:absolute; top:3.7cqw; right:15cqw; width:28cqw; transform:rotate(-13deg); opacity:0; pointer-events:none }
+.done .cancel { opacity:.82 }
+.done .digit { background:#deece2; color:#11625c; box-shadow:inset 0 -2px #3c8f8555 }
+.done .digit.hit { background:#f9da71 }
+#desk { margin:clamp(18px,3.1vh,34px) auto 0; text-align:center }
+.message { justify-content:center; gap:9px; font-size:16px; min-height:30px; line-height:1.7; letter-spacing:.025em }
+.message b { color:var(--red) }
+#status { min-width:0 }
+.actions { margin-top:18px; justify-content:center; gap:10px; flex-wrap:wrap }
+.act { min-height:44px; justify-content:center; gap:.52em; padding:0 19px; background:#f9fffb7a; border:1px solid #a3c3c1; border-radius:24px; font:600 15px var(--sans); letter-spacing:.02em }
+.act.primary { background:#125968; color:white; border-color:transparent; padding:0 24px; box-shadow:0 3px 7px #00546817 }
+.act:hover:not(:disabled) { background:#fffdf4; border-color:#317879 }
+.act.primary:hover { background:#093f50 }
+.folio { gap:13px; justify-content:center; margin-top:20px; color:#4b6b70; font-size:13px; font-variant-numeric:tabular-nums; letter-spacing:.045em }
+.folio button { padding:5px; text-underline-offset:4px; text-decoration:underline }
+.folio i { width:3px; height:3px; border-radius:50%; background:currentColor }
+dialog { padding:28px 30px; width:min(470px,92vw); border:0; border-top:6px solid #166371; color:var(--ink); background:#fffcf3; box-shadow:0 12px 64px #08253047; border-radius:6px; margin:auto }
+dialog::backdrop { background:#07293982 }
+.dialogHead { justify-content:space-between; gap:16px }
+dialog h2 { font:800 25px var(--book); margin:0 }
+dialog p,dialog li { font-size:15px; line-height:1.85 }
+dialog ol { padding-left:1.5em }
+dialog li+li { margin-top:10px }
+dialog .act { margin:auto }
+dialog .smallBtn { background:#deece586 }
+dialog small { display:block; font-size:13px; color:#547077 }
+dialog hr { margin:18px 0; border:0; border-top:1px dashed #97aca9 }
+dialog a { color:var(--sea) }
+table { border-collapse:collapse; width:100%; text-align:center; font-size:15px; margin:12px 0 18px }
+th,td { padding:6px; border-bottom:1px solid #c8d4d3 }
+td { font:600 17px var(--book); letter-spacing:.2em }
+#souvenir { display:block; width:100%; margin:18px auto; box-shadow:0 1px 8px #102c4233 }
+#ticket:has(#souvenir) { width:min(625px,92vw) }
+.settings { display:flex; margin:16px 0 0; gap:6px; align-items:center; font-size:14px }
+input[type=checkbox] { accent-color:var(--sea); width:17px; height:17px }
+@media(max-width:1000px) and (min-width:761px) {
+  .pad { padding-inline:5cqw }
+  .letter.long .counts { font-size:3.35cqw }
+  .letter.long .digit { margin-inline:.4cqw }
+  .meta { font-size:12px }
+}
+@media(max-width:760px) {
+  :root { --pier:clamp(255px,33.5svh,324px) }
+  header .mast { inset:12px 4vw auto }
+  .brand { font-size:14px; gap:6px }
+  .brand svg { width:36px }
+  .title { padding-top:51px }
+  h1 { font-size:clamp(37px,5.7svh,49px) }
+  .tools { gap:8px }
+  .smallBtn { min-width:34px; height:34px; font-size:13px; gap:4px }
+  #how { padding-inline:11px }
+  .chapter { margin-top:6px; font-size:13px; gap:10px }
+  #chapterName span { font-size:14px }
+  .chapter button { width:30px; height:30px }
+  main { max-width:548px; padding-inline:14px }
+  #letters { grid-template-columns:1fr; gap:14px }
+  .pad { padding:4.1cqw 5.5cqw 3.25cqw }
+  .greeting { font-size:4.55cqw; line-height:1.4; margin-bottom:1.6cqw }
+  .stamp { width:14.5cqw; top:3.5cqw; right:4cqw }
+  .cancel { width:23cqw; top:3cqw; right:12cqw }
+  .letter:before { height:5px }
+  .letter p { font-size:max(14px,4.21cqw) }
+  .saying, .counts { min-height:9.7cqw; padding-bottom:.65cqw }
+  .counts { padding-top:1.2cqw; padding-bottom:1.3cqw }
+  .meta { margin-top:1.6cqw; font-size:max(11px,2.75cqw) }
+  .sign { font-size:4.25cqw }
+  .digit { min-width:34px; min-height:34px; font-size:18px }
+  .long .digit { margin-inline:.4cqw }
+  .letter.long .counts { font-size:max(13px,3.44cqw); row-gap:5px }
+  .long .claim .quoted { margin-inline:-.32em }
+  #desk { margin-top:16px }
+  .message { font-size:14px; letter-spacing:0; text-wrap:pretty; min-height:26px }
+  .actions { gap:6px; margin-top:12px }
+  .act, .act.primary { min-height:41px; font-size:14px; padding-inline:12px; gap:5px }
+  .folio { margin-top:9px }
+}
+@media(max-width:420px) {
+  .letter.long .counts { font-size:14px }
+  .letter.long .counts .start { width:100% }
+  .actions .act { font-size:13px; padding-inline:10px; gap:4px }
+  .act .icon { width:16px; height:16px }
+}
+@media(max-width:360px) {
+  .saying { letter-spacing:0!important }
+  .long .digit { min-width:30px }
+  .actions .act { padding-inline:9px }
+  #undo .icon, #restart .icon { display:none }
+}
+@container (max-width:450px) {
+  .letter.long .counts { font-size:clamp(13px,4cqw,17px); row-gap:3px; padding-top:4px; padding-bottom:6px }
+  .letter.long .start { flex-basis:100% }
+  .long .claim .quoted { margin-inline:-.32em }
+}
+@media(min-width:761px) {
+  main { padding-bottom:12px }
+  #desk { margin-top:clamp(14px,9svh - 53px,28px) }
+  .actions { margin-top:clamp(10px,6svh - 36px,18px) }
+  .folio { margin-top:clamp(8px,8svh - 53px,18px) }
+}
+@media(min-width:761px) and (max-height:740px) {
+  .title { padding-top:29px }
+  h1 { font-size:52px }
+  .chapter { margin-top:8px }
+}
+@container (max-width:305px) {
+  .letter.long .counts { margin-right:-4cqw; font-size:13px }
+  .letter.long .digit { margin:0 }
+  .long .claim .quoted { margin-inline:-.44em }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="prevIcon" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="nextIcon" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+  <symbol id="exchange" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M5 10h9a6 6 0 1 1 0 12" transform="translate(0 -1)"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .7 6"/></symbol>
+  <symbol id="hintIcon" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="write" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8l-5-5zM13 6l5 5"/></symbol>
+  <symbol id="arrive" viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></symbol>
+</defs>
+</svg>
+<div id="harbour" role="img" aria-label="海棠湾，邮船正驶过西岸的红屋顶和东岸的灯塔。">
+  <canvas id="view"></canvas><canvas id="moving"></canvas>
+</div>
+<header>
+  <div class="mast">
+    <div class="brand">
+      <svg viewBox="0 0 58 38" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.2">
+        <path d="M15 14 1 11l4 6 10 2M7 21l8 2m28-9 14-3-4 6-10 2m8 2-8 2"/>
+        <rect x="15" y="10" width="28" height="20" rx="2"/>
+        <path d="m16 12 13 10 13-10M16 29l10-10m6 0 10 10"/>
+        <path d="M23 7a7 7 0 0 1 12 0" fill="#ef7449" stroke="none"/>
+      </svg>
+      海棠湾邮局
+    </div>
+    <nav class="tools" aria-label="设置与帮助">
+      <button id="sound" class="smallBtn" aria-pressed="false" aria-label="音效" title="音效">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+      </button>
+      <button class="smallBtn" id="how"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1"/></svg>玩法</button>
+    </nav>
+  </div>
+  <div class="title">
+    <h1>对岸来信</h1>
+    <div class="chapter" role="group" aria-label="选一趟邮船">
+      <button id="prev" aria-label="上一班"><svg class="icon"><use href="#prevIcon"/></svg></button>
+      <div id="chapterName"></div>
+      <button id="next" aria-label="下一班"><svg class="icon"><use href="#nextIcon"/></svg></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="letters" aria-label="两岸的信">
+    <article class="letter" id="west" aria-label="西岸 June 的信"></article>
+    <article class="letter" id="east" aria-label="东岸 Robin 的信"></article>
+  </section>
+  <section id="desk" aria-label="改信">
+    <div class="message"><span role="status" id="status" aria-atomic="true"></span></div>
+    <div class="actions">
+      <button class="act" id="undo"><svg class="icon"><use href="#back"/></svg>撤回</button>
+      <button class="act" id="restart"><svg class="icon"><use href="#reset"/></svg>重来</button>
+      <button class="act" id="hint"><svg class="icon"><use href="#hintIcon"/></svg><span>提示</span></button>
+      <button class="act primary" id="send"><svg class="icon"><use href="#exchange"/></svg><span>同时重数</span></button>
+    </div>
+    <div class="folio"><span id="turns"></span><i></i><button id="audit">查看验算</button></div>
+  </section>
+</main>
+<dialog id="ticket" aria-labelledby="subject">
+  <div class="dialogHead"><h2 id="subject"></h2><button class="smallBtn" id="dismiss" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></div>
+  <div id="body"></div>
+</dialog>
+<noscript>请在浏览器中启用 JavaScript，才能为两岸的来信重数字数。</noscript>
+<script id="mail">
+"use strict";
+// A state is the inked numbers, west first. The headings and signatures
+// contain no numeral, so every occurrence is in the two lines below.
+const Mail = (() => {
+  const numerals = "〇一两三四五六七八九";
+  const routes = [
+    { title:"塔尖的风筝", lines:["挂在灯塔尖的风筝还在吗？","在。起东风时，它朝你那边飞。"], initial:"11" },
+    { title:"线有多长", lines:["把两卷线接起来，够到你家吗？","我量过了，还差两步。"], initial:"1111" },
+    { title:"退潮以前", lines:["我走了两步，浪卷走了一只鞋。","站着别动，我划船来。"], initial:"111111" },
+    { title:"失物招领", lines:["鞋带打了两个结的那只归我。","捞上来三只，怎么全是左脚的？"], initial:"111111" },
+    { title:"风筝说", lines:["你听，风筝在说什么？","它说，起飞吧。"], initial:"2121", revision:"它说，一起飞吧。" }
+  ];
+  function sheet(index, revised = false) {
+    const route = routes[index], n = route.initial.length / 2;
+    const lines = route.lines.slice();
+    if (revised && route.revision) lines[1] = route.revision;
+    const keys = Array.from(numerals.slice(1, n+1));
+    function parts(state, side) {
+      const result = [{text:lines[side]}, {text:"你写了"}];
+      keys.forEach((key, i) => {
+        const id = n*side+i;
+        result.push({text:numerals[state[id]], id}, {text:"个「"+key+"」"+(i+1===n?"。":"，")});
+      });
+      return result;
+    }
+    const read = (state, side) => parts(state,side).map(p=>p.text).join("");
+    const occurrences = text => keys.map(key=>text.split(key).length-1);
+    // Count the fixed ink once. A correction can change at most n more characters.
+    const base = lines.map((_,side)=>occurrences(read("0".repeat(2*n),side)));
+    function report(state, side) {
+      const counts = base[side].slice();
+      for (let i = side*n; i < (side+1)*n; i++) {
+        const v = Number(state[i]);
+        if (v <= n) counts[v-1]++;
+      }
+      return counts.join("");
+    }
+    const sync = state => report(state,1) + report(state,0);
+    const patch = (state,i,v) => state.slice(0,i) + v + state.slice(i+1);
+    const amend = (state,i) => patch(state,i,sync(state)[i]);
+    function inspect() {
+      const answers = [];
+      let tested = 0;
+      function fill(prefix) {
+        if (prefix.length === n*2) {
+          tested++;
+          if (sync(prefix) === prefix) answers.push(prefix);
+          return;
+        }
+        const first = base[prefix.length < n ? 1 : 0][prefix.length % n];
+        for (let value = first; value <= first+n; value++) fill(prefix+value);
+      }
+      fill("");
+      return {tested,answers};
+    }
+    // Breadth first over single-number corrections only. Never queue a state twice.
+    function hint(start) {
+      const queue = [{state:start, first:null, length:0}], seen = new Set([start]);
+      for (let k=0; k<queue.length; k++) {
+        const {state,first,length} = queue[k], target = sync(state);
+        if (target === state) return {first,length};
+        for (let i=0; i<2*n; i++) {
+          if (state[i]===target[i]) continue;
+          const next = patch(state,i,target[i]);
+          if (seen.has(next)) continue;
+          seen.add(next);
+          queue.push({state:next,first:first ?? i,length:length+1});
+        }
+      }
+      return null;
+    }
+    return {title:route.title,initial:route.initial,keys,n,lines,parts,read,sync,amend,inspect,hint};
+  }
+  return {sheet, routes, numerals};
+})();
+</script><!-- mail -->
+<script id="landscape">
+"use strict";
+const Harbour = (() => {
+  const canvas = document.getElementById("view"), air = document.getElementById("moving");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const tau = 2*Math.PI;
+  // From the first post to the last one. Heights are in drawing units, waterline at 276.
+  const dyes = [
+    ["#79cee7","#fffbdc","#fffef2","#c9e6e4","#8bbec4","#579eaa","#58c9ce","#12899f","#67d5c8","#fffad2"],
+    ["#47b8e2","#eafff1","#fffcef","#b8dfe6","#68b1c9","#337f98","#34b8cf","#057f9e","#4bc8c4","#fffbe2"],
+    ["#86c6d8","#ffeabb","#fff6db","#d9dfd0","#8eb8ba","#508d99","#5dbabb","#297d8b","#8dcfc2","#fff5c0"],
+    ["#efad8f","#ffdb94","#ffe9b6","#e79b7e","#c38484","#956c80","#eca786","#5a7392","#9fa9b2","#fff2ad"],
+    ["#8594cd","#ffc7b2","#ffe2d3","#cb9fbb","#967fa9","#586697","#b798b6","#3a6896","#638bb2","#ffdfac"]
+  ];
+  const navy="#103f53", cream="#fff4cc", red="#d5472b";
+  let c, w, dye, seed, index=0, raised=false, paused=reduce.matches, frame=0, last=0, t=0;
+  let boatX=0, boatSize=1, lightX, lightY, glints=[];
+  function rand() { seed = (Math.imul(seed,1664525)+1013904223)>>>0; return seed / 4294967296 }
+  function group(x,y,s,draw) {
+    c.save(); c.translate(x,y); c.scale(s,s); draw(); c.restore();
+  }
+  function gradient(y1,y2,...colors) {
+    const g = c.createLinearGradient(0,y1,0,y2);
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
+    return g;
+  }
+  function box(x,y,width,height,color) { c.fillStyle=color; c.fillRect(x,y,width,height) }
+  function dot(x,y,r,color,ry=r) {
+    c.beginPath(); c.ellipse(x,y,r,ry,0,0,tau); c.fillStyle=color; c.fill();
+  }
+  function path(points,fill,width=0) {
+    c.beginPath();c.moveTo(points[0],points[1]);
+    for(let k=2;k<points.length;k+=2) c.lineTo(points[k],points[k+1]);
+    if(width) { c.strokeStyle=fill; c.lineWidth=width; c.stroke() }
+    else { c.closePath(); c.fillStyle=fill; c.fill() }
+  }
+  function line(x,y,a,b,col,width=1) { path([x,y,a,b],col,width) }
+  function arc(x,y,a,b,bend,col,width=1) {
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((a+x)/2,(y+b)/2+bend,a,b);
+    c.strokeStyle=col; c.lineWidth=width;c.stroke();
+  }
+  function cloud(x,y,size) {
+    const white=dye[2], shade=dye[3];
+    group(x,y,size,()=>{
+      const lumps=[[-123,-15,26],[-83,-34,42],[-43,-53,34],[-1,-80,51],[54,-61,41],[86,-31,32],[128,-24,30],[171,-9,19]];
+      dot(0,-4,218,shade,10);
+      for(const [x,y,r] of lumps) {
+        dot(x,y,r,white);
+        for(let j=0;j<12;j++) {
+          const a=rand()*Math.PI;
+          dot(x+Math.cos(a)*r*.87,y-Math.sin(a)*r*.87, r*(.12+rand()*.25),white);
+        }
+      }
+      dot(1,-31,117,white,39);
+      dot(-16,-11,158,white,19);
+      for(let j=0;j<56;j++) {
+        const a=rand()*296-148, r=(1-Math.abs(a)/200)*(8+rand()*32);
+        dot(a,-r*.38-4,r,shade,r*.62);
+      }
+      for(let j=0;j<43;j++) {
+        const b=rand(), half=rand()*54+4;
+        dot(rand()*360-180, (b-.5)*17,half,rand()<.52?white:shade,1+rand()*2);
+      }
+    });
+  }
+  function ridge(y,amp,phase,color) {
+    const points=[-6,300];
+    let drift=0;
+    for(let x=-6;x<w+16;x+=6) {
+      drift=.84*drift+rand()*7-3.5;
+      const h=amp*(.7*Math.sin(x/113+phase)+.34*Math.sin(x/79)+.18*Math.cos(x/29+phase));
+      points.push(x,y+h+drift);
+    }
+    path(points.concat(w+12,300),color);
+  }
+  function sky() {
+    box(0,0,w,284,gradient(0,278,dye[0],dye[1]));
+    const z=Math.min(1.23,w/1330), size=Math.max(.63,z);
+    const sunX=w*(index===4?.72:.31), sunY=[220,147,159,232,192][index];
+    if (index>=2) {
+      const halo=c.createRadialGradient(sunX,sunY,8,sunX,sunY,125*size);
+      halo.addColorStop(0,"#fffad894");halo.addColorStop(1,"#fff6ce00");
+      box(0,0,w,278,halo);
+      dot(sunX,sunY,(index===4?17:31)*size,"#fffad9");
+    }
+    for(let i=0;i<40;i++) {
+      const x=w*rand(), y=50+200*rand();
+      dot(x,y,rand()*72*size,"#ffffff39",.5+rand()*1.6);
+    }
+    cloud(w*.045,194,1.24*size); cloud(w*.20,207,.65*size);
+    cloud(w*.93,186,1.08*size); cloud(w*.79,215,.53*size);
+    cloud(w*.59,242,.25*size); cloud(w*.34,230,.24*size);
+    ridge(252,27,1.2,dye[4]);
+    ridge(280,24,3,dye[5]);
+    for(let i=0;i<95;i++) {
+      const x=rand()*w;
+      box(x,273-rand()*3,1+rand()*4,5,"#fff7d291");
+    }
+  }
+  function water() {
+    box(0,276,w,290,gradient(276,558,dye[6],dye[7],dye[8]));
+    box(0,276,w,1.5,dye[9]);
+    const colors=["#06486525","#174a6420","#cdfff632","#a5f0e859","#fff5bf4a","#fffce362"];
+    for(let i=0;i<w*1.62;i++) {
+      const d=rand()**1.8,y=277+d*288,x=w*rand(),len=(2+rand()**2*80)*(.38+d);
+      path([x,y,x+len*.62,y-rand()*3*d,x+len,y,x+len*.5,y+.5+rand()*5*d],colors[Math.floor(rand()*colors.length)]);
+    }
+    for(let i=0;i<500;i++) {
+      const x=w*(index===4?.72:.31)+(rand()-.5)*(rand()*w*.49+35);
+      const y=277+rand()**1.35*252;
+      dot(x,y,1+(y-270)*rand()*.057,dye[9]+"91",.3+rand()*1.2);
+    }
+    glints=Array.from({length:88},()=>[w*rand(),280+rand()*222,rand()*tau,1+rand()*4]);
+  }
+  function pine(x,y,s) {
+    group(x,y,s,()=>{
+      line(0,-56,-2,0,"#313f3f",4);
+    const h=52+rand()*14;
+    dot(0,-10-h*.53,4,"#154e48",h*.52);
+      for(let j=0;j<40;j++) {
+        const u=rand(),r=1+Math.sin(u*Math.PI)*6;
+        dot((rand()-.5)*r*1.5,-10-h*u,r*(.54+rand()*.66),j<30?"#154e48":"#2f6a4c",r*1.5);
+      }
+    });
+  }
+  function shrub(x,y,r) {
+    dot(x,y,r,"#18514b",r*.86);
+    for(let i=0;i<18;i++) {
+      const a=rand()*tau, size=(.12+rand()*.29)*r;
+      const px=x+.82*r*Math.sin(a),py=y+.64*r*Math.cos(a);
+      dot(px,py,size,py>y?"#174c46":(rand()<.5?"#397543":"#558940"));
+    }
+    for(let i=0;i<13;i++) {
+      const a=rand()*Math.PI;
+      dot(x-r*Math.cos(a)*.91, y-r*Math.sin(a)*.85, r*rand()*.16,"#92ad47");
+    }
+  }
+  function house(x,y,s,tile,wall) {
+    group(x,y,s,()=>{
+      path([-37,0,-37,-44,14,-44,34,-65,54,-44,54,0],"#bdc7ae");
+      box(-37,-44,52,44,wall);
+      path([13,-44,34,-66,55,-44],"#c6c9aa");
+      box(-38,-45,54,6,"#a47b5688");
+      box(-24,-73,9,18,"#efe4bd");box(-26,-74,13,5,"#a24a34");
+      path([-43,-43,-25,-66,35,-66,15,-43],tile);
+      for(let i=0;i<13;i++) line(-40+i*4.2,-44,-23+i*4.2,-65,"#ffe9ae55",1);
+      path([-43,-43,15,-43,35,-66,59,-42],"#823d30",3);
+      line(-24,-67,35,-67,"#f79a66",2.5);
+      box(28,-30,12,30,"#396263");box(29,-28,8,7,"#87aba0");
+      for(let i=0;i<3;i++) {
+        const a=-31+16*i;
+        box(a,-34,9,15,cream);box(a+1,-33,7,12,index>=3?"#ffb450":"#17536a");
+        line(a+4.5,-34,a+4.5,-20,"#f7dcb2");
+        box(a-1,-20,11,2,"#97765d");
+      }
+      box(31,-48,6,9,navy);box(-37,-5,52,5,"#7c735b52");
+    });
+  }
+  function stones(x,y,to,h) {
+    path([x,y,to,y+2,to-5,y+h,x,y+h+8],"#3d6462");
+    for(let j=0;j<h-7;j+=8) {
+      let px=x-15*rand();
+      while(px<to-8) {
+        const len=Math.min(4+rand()*24,to-1-px);
+        box(px,y+j+2,len-1,6,rand()<.53?"#799082":"#5e7971");
+        px+=len;
+      }
+    }
+    box(x,y-4,to-x,6,"#d9c297");box(x,y-5,to-x,2,cream);
+  }
+  function bike(x,y,s) {
+    group(x,y,s,()=>{
+      for(const a of [-13,13]) { c.beginPath();c.arc(a,-9,9,0,tau);c.lineWidth=1.8;c.strokeStyle=navy;c.stroke() }
+      path([-13,-9,-6,-20,12,-20,0,-9,-13,-9],navy,1.6);
+      path([-9,-26,0,-9,13,-9,9,-26,15,-28],navy,1.7);
+      line(-13,-26,-5,-26,navy,2.7);box(12,-24,10,7,"#94613d");
+    });
+  }
+  function west() {
+    for(let i=0;i<36;i++) {
+      const x=i*9; shrub(x,216+x*.17,20+rand()*19);
+    }
+    for(const row of [[46,208,1.07],[173,246,.9],[224,252,.67],[287,276,.62]]) {
+      pine(row[0]-29,row[1],row[2]*1.6);
+      house(...row,"#bf5032","#fff0c5");
+    }
+    pine(19,209,1.85); pine(144,260,2.13); pine(158,272,1.45);
+    for(let i=0;i<19;i++) shrub(i*17,270+i*1.3,24+rand()*11);
+    house(104,303,1.31,"#ea6938","#ffe4ac");house(219,298,.89,"#53777a","#fff2cf");
+    house(-6,295,1.08,"#a54531","#f1e2bf");
+    stones(-10,299,357,30);
+    box(274,259,5,37,"#774939");box(270,262,12,14,red);box(271,265,10,2,cream);
+    bike(309,294,.74);
+    for(let i=0;i<6;i++) { box(322+i*9,298+i*5,20,6,"#627d73");box(322+i*9,297+i*5,20,2,"#e4ca9f") }
+    for(let i=0;i<3;i++) {
+      const x=42+i*115,y=136+i*47;
+      box(x,y,3.7,295-y,"#525149");box(x-8,y+7,19,2.3,"#584432");
+      box(x-7,y+3,3,5,navy);box(x+7,y+3,3,5,navy);
+      for(const dx of [-6,7]) arc(x+dx-115,y-44,x+dx,y+4,23+dx*.48,"#2b4551",1.1);
+    }
+    for(let i=0;i<6;i++) shrub(i*24-30,321,26+rand()*12);
+    // The wash underneath the stone quay, and a wooden landing.
+    for(let i=0;i<190;i++) {
+      const x=rand()*373, y=329+rand()*(56-x*.12);
+      line(x,y,x+4+rand()*24,y,"#184a53a1",1+rand()*3);
+    }
+    for(let i=0;i<5;i++) {
+      box(80+i*38,329,7,31,"#623b27");box(80+i*38,327,8,6,cream);
+    }
+    box(0,338,246,8,"#563e2d");box(0,336,246,3,"#d5965d");
+    box(180,315,19,21,red);dot(189.5,315,9.5,red,6);box(184,318,11,3,"#ffe0b7");
+    for(let i=0;i<8;i++) shrub(i*15-32,355,28+rand()*20);
+  }
+  function lighthouse() {
+    path([-32,3,-19,-111,19,-111,32,3],cream);
+    path([-29,-23,-25,-54,25,-54,29,-23],red);
+    path([-22,-82,-19,-111,19,-111,22,-82],red);
+    path([4,-110,19,-110,32,3,9,3],"#2b3e5559");
+    for(const y of [-93,-67,-39]) {
+      box(-7,y,6,10,navy);dot(-4,y,3,navy);
+    }
+    box(-8,-18,14,22,"#214350");dot(-1,-18,7,"#214350",5);
+    path([-23,-103,-30,-110,30,-110,23,-103],"#c7b09a");
+    box(-29,-114,58,5,navy);
+    for(let i=-27;i<=27;i+=6) box(i,-124,1.4,11,navy);
+    box(-28,-125,56,1.8,navy);
+    box(-16,-143,32,29,navy);box(-11,-141,22,24,"#ffd986");
+    box(-11,-141,7,24,"#fffdda");box(-3,-141,2,24,navy);box(5,-141,2,24,navy);
+    path([-23,-143,-16,-148,0,-158,15,-148,23,-143],"#ac3626");
+    path([-23,-143,-3,-157,5,-143],"#eb5627");box(-22,-144,44,3,navy);
+    line(0,-157,0,-177,navy,2);dot(0,-157,3,navy);
+  }
+  function east() {
+    // Local x points back along the island, away from the tower.
+    path([-174,37,-146,25,-119,18,-97,-2,-32,-13,36,-24,127,-39,410,-16,410,50],"#41644d");
+    for(let i=0;i<40;i++) {
+      const x=-116+rand()*392;
+      shrub(x,4-x*.103,12+rand()*21);
+    }
+    pine(54,-12,1.14);pine(78,-15,1.46);pine(88,-19,.93);pine(155,-15,1.7);
+    lighthouse();
+    house(134,5,.96,"#d05934","#ffe6b7");
+    for(let i=0;i<18;i++) shrub(146+rand()*176,-12,24+rand()*26);
+    for(let i=-74;i<118;i+=14) line(i,6,i,-5,"#eaca95",2);
+    line(-74,-3,109,-3,"#f3deb3",1.4);
+    for(let i=0;i<24;i++) shrub(-67+rand()*246,12,7+rand()*12);
+    path([-173,40,-131,21,-80,20,-26,8,66,19,112,8,310,-12,421,3,416,78,62,65],"#415961");
+    for(let i=0;i<41;i++) {
+      const x=-153+rand()*490,y=23+rand()*13+Math.sin(x/38)*6;
+      const width=9+rand()*34,height=rand()*22+11;
+      path([x,y,x+width*.68,y-6,x+width,y,x+width*.7,y+height,x-10,y+height-3],rand()<.5?"#7c8874":"#516c67");
+      path([x,y,x+width*.56,y-6,x+width-4,y-5,x+width*.39,y+4],"#a5977a");
+    }
+    for(let i=0;i<260;i++) {
+      const x=-167+rand()*530, y=50+rand()*(25+x*.09);
+      line(x,y,x+6+rand()*29,y,rand()<.21?"#e6fcd8a3":"#224e5892",1+rand()*2.5);
+    }
+    stones(97,32,419,43);
+    for(let i=0;i<8;i++) shrub(113+rand()*247,28,12+rand()*26);
+    if(raised) {
+      // Two friends sitting on the quay in the last light.
+      for(const [x,coat] of [[126,"#ffbc3f"],[142,"#dd6241"]]) {
+        path([x+2,18,x,33,x-5,34,x-5,44],navy,4);
+        box(x-5,14,11,16,coat);dot(x,11,5,navy);
+      }
+    }
+  }
+  function sail(x,y,s) {
+    group(x,y,s,()=>{
+      line(0,-38,0,0,navy,1.1);
+      path([-2,-36,-3,-6,-17,-6],cream);path([2,-30,3,-6,13,-6],"#fff9e2");
+      path([-20,-4,16,-4,11,0,-13,0],navy);
+      line(-22,2,23,2,dye[9]);
+      line(-6,7,6,7,dye[2]+"78",2);
+    });
+  }
+  function gull(x,y,s,turn,color) {
+    group(x,y,s,()=>{
+      c.rotate(turn);
+      const shape = new Path2D("M-21 -7 Q-8 -9 0 -2 Q7 -9 20 -6 Q7 -5 0 3 Q-4 -2 -21 -7");
+      c.fillStyle=color;c.fill(shape);
+    });
+  }
+  function ferry() {
+    // Wheelhouse, funnel and the running rail are three separate decks.
+    path([-105,-28,-32,-28,-6,-33,118,-36,104,-8,94,0,-90,0],navy);
+    path([-96,-8,105,-11,97,-3,-93,-3],red);
+    path([-103,-28,-96,-17,112,-21,118,-36],"#f8e5bc");
+    path([-105,-28,118,-36],"#fafaed",3);
+    for(let i=0;i<11;i++) dot(-81+i*17,-24-i*.58,2.7,navy);
+    box(-74,-54,145,23,"#fff6db");
+    for(let i=0;i<10;i++) {
+      const x=-69+i*14;
+      box(x,-50,10,12,navy);box(x+1,-49,8,3,"#377987");
+    }
+    box(-80,-58,158,5,"#ffad32");box(-80,-54,159,2,navy);
+    box(4,-80,56,22,"#fff7de");box(61,-80,6,20,"#aaa990");
+    for(let i=0;i<4;i++) box(10+i*14,-77,10,12,navy);
+    box(0,-85,73,6,red);box(0,-81,73,2,navy);
+    box(-53,-85,20,27,"#e9512a");box(-53,-87,20,8,navy);
+    box(-53,-73,20,5,"#ffe7b8");box(-37,-79,4,20,"#673e3573");
+    box(-12,-103,2.5,45,navy);box(-22,-94,22,2,navy);
+    box(28,-103,2.5,18,navy);box(21,-104,16,3,cream);
+    line(-11,-101,-74,-59,navy,1);line(-11,-101,99,-38,navy,1);
+    path([-12,-103,-39,-106,-32,-101,-42,-96,-12,-95],red);
+    for(let i=0;i<4;i++) {
+      const x=-25-i*11,y=-92+i*7;
+      path([x,y,x-7,y+5,x-1,y+10],[cream,"#e85027","#ffb331",cream][i]);
+    }
+    for(let i=0;i<19;i++) {
+      const x=-96+i*11,y=-30-i*.32;
+      line(x,y,x,y-10,navy,1.2);
+    }
+    line(-97,-40,103,-46,navy,1.5);
+    for(const x of [-52,44]) {
+      dot(x,-34,8,cream);dot(x,-34,7,red);dot(x,-34,3.8,navy);
+      line(x,-39,x,-42,cream,2);line(x,-26,x,-29,cream,2);
+    }
+    box(78,-23,15,3,cream);
+    path([-92,-5,-70,-1,90,0,113,-8,120,-4,106,1,24,3,-125,3],"#fffada");
+  }
+  function paperGrain() {
+    const tile=document.createElement("canvas");tile.width=tile.height=154;
+    const ctx=tile.getContext("2d"), pixels=ctx.createImageData(154,154);
+    for(let i=0;i<pixels.data.length;i+=4) {
+      const p=rand()>.49?255:8;
+      pixels.data.set([p,p,p,rand()*19],i);
+    }
+    ctx.putImageData(pixels,0,0);
+    document.documentElement.style.setProperty("--grain",'url("'+tile.toDataURL()+'")');
+    return c.createPattern(tile,"repeat");
+  }
+  function render() {
+    const height=canvas.clientHeight;
+    if(!height) return;
+    const ratio=Math.min(devicePixelRatio || 1,2,2900/canvas.clientWidth);
+    canvas.width=air.width=Math.round(canvas.clientWidth*ratio);
+    canvas.height=air.height=Math.round(height*ratio);
+    w=560*canvas.width/canvas.height;
+    c=canvas.getContext("2d");c.scale(canvas.height/560,canvas.height/560);
+    landscape();animate();
+  }
+  function landscape() {
+    seed=27; dye=dyes[index];
+    const s=Math.max(.54,Math.min(w/1340,1.08));
+    boatSize=Math.min(w/855,1.07);
+    boatX=w*(index%2===0?.494:.515);
+    lightX=w-Math.min(Math.max(w*(w<720?.134:.177),150*s),258*s); lightY=277;
+    sky();water();
+    sail(w*.656,301,.79*s);sail(w*.693,294,.48*s);
+    sail(w*.327,312,.57*s);
+    group(Math.min(0,w*.271-379*s),279*(1-s),s,west);
+    group(lightX,lightY,s,east);
+    if(w<1030) {
+      const a=w<690?.119:.211;
+      gull(w*a,135,s*.78,.14,navy);gull(w*(a-.039),157,s*.52,-.09,navy);
+      gull(w*(1-a),101,s*.7,-.18,navy);
+    } else {
+      gull(w*.30,142,s*.86,.14,navy);gull(w*.265,128,s*.47,-.17,navy);
+      gull(w*.685,90,s*.76,-.18,navy);gull(w*.724,118,s*.55,.19,navy);
+      gull(w*.702,145,s*.38,.15,navy);
+    }
+    if(index>2) box(0,0,w,560,index===3?"#ff724d1f":"#54297234");
+    box(0,0,w,560,paperGrain());
+  }
+  function animate() {
+    c=air.getContext("2d");c.clearRect(0,0,air.width,air.height);
+    c.setTransform(air.height/560,0,0,air.height/560,0,0);
+    afloat();
+  }
+  function afloat() {
+    const s=Math.max(.54,Math.min(w/1340,1.08));
+    for(const [x,y,a,r] of glints) {
+      const b=Math.max(0, Math.sin(t*1.8+a));
+      if(b<.22) continue;
+      const len=b*r;
+      dot(x+2*b,y,len*1.8,dye[9],.78);
+      if(len>3) dot(x+2*b,y,.86,dye[9],len);
+    }
+    if(index>2) {
+      const x=lightX,y=lightY-129*s,rad=33*s*(1+.16*Math.cos(t*1.5));
+      const g=c.createRadialGradient(x,y,0,x,y,rad);
+      g.addColorStop(0,"#fffadb");g.addColorStop(.25,"#ffe599b5");g.addColorStop(1,"#ffd37600");
+      dot(x,y,rad,g);
+    }
+    const flying=raised?1:0;
+    const drift=w<720?-32*s:Math.min(268*s,w*(w<1030?.045:.135));
+    const kx=lightX-(raised?drift:36*s)+s*4*Math.sin(t*1.4);
+    const ky=Math.max(46,lightY-(raised?222:172)*s)+Math.cos(t*2)*4*s;
+    arc(kx,ky,lightX+(raised?127:0)*s,lightY+(raised?19:-175)*s,(raised?68:11)*s,"#503d3c",1.12);
+    group(kx,ky,s*(1+.38*flying),()=>{
+      c.rotate(-.49+.11*Math.sin(t*1.3));
+      path([0,-17,12,-4,0,18,-12,-4],"#d93920");
+      path([0,-17,12,-4,0,0,-12,-4],"#ffac3e");
+      path([-12,-4,0,18,0,0],"#f75528");
+      line(0,-17,0,18,"#fff2bc",.8);
+      c.beginPath();c.moveTo(0,18);
+      c.bezierCurveTo(2,35,-42,20,-43,53+Math.sin(t*2)*5);
+      c.strokeStyle="#b54431";c.lineWidth=1.4;c.stroke();
+      path([-12,22,-11,32,-21,24,-21,34],"#e63d20");
+      path([-35,29,-29,37,-42,32,-35,43],"#ee4b21");
+    });
+    // The reflections stay horizontal while the hull rocks above them.
+    group(boatX,387,boatSize,()=>{
+      if(index%2) c.scale(-1,1);
+      seed=116;
+      for(let i=0;i<64;i++) {
+        const y=rand()*34+1,x=rand()*190-96;
+        const ink=y<9?"#143e4b96":(rand()<.38?"#ffad5d99":"#123e537d");
+        dot(x+Math.sin(t*1.9+y)*5,y,rand()*21,ink,.6+rand()*1.4);
+      }
+      for(let i=0;i<56;i++) {
+        const x=-87-rand()*175, y=rand()*14-8;
+        dot(x+Math.sin(t*2+y)*6,y,rand()*28,"#fffefa96",.6+rand()*1.35);
+      }
+      c.translate(0,1.8*Math.sin(t*1.75));c.rotate(.009*Math.cos(t*1.75));
+      for(let i=0;i<9;i++) {
+        const q=(i/9+t*.09)%1; c.globalAlpha=(1-q)*.72;
+        dot(-43-q*121,-94-23*Math.sqrt(q)+Math.sin(q*14)*4,4+q*17,"#fffef7",4+q*8);
+      }
+      c.globalAlpha=1;ferry();
+    });
+  }
+  function tick(now) {
+    frame=0;
+    if(document.hidden||paused) return;
+    if(now-last>=49) {
+      t+=Math.min((now-last)/1000,.1); last=now; animate();
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function motion(stop) {
+    paused=stop;
+    cancelAnimationFrame(frame);
+    if(!paused&&!document.hidden) frame=requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange",()=>motion(paused));
+  reduce.addEventListener("change",()=>motion(reduce.matches));
+  new ResizeObserver(render).observe(canvas);
+  function show(i,up) {
+    if (dye&&index===i&&raised===up) return;
+    index=i; raised=up; render(); motion(paused);
+  }
+  function postcard(model,ink) {
+    // Redraw on a fixed-size sheet, including both shores even on a narrow phone.
+    const paper=document.createElement("canvas");paper.width=1600;paper.height=1000;
+    try {
+      c=paper.getContext("2d"); w=1440;
+      box(0,0,1600,1000,"#fffbef");
+      for(let i=0;i<46;i++) {
+        const x=12+i*35;
+        path([x,0,x+19,0,x+9,16,x-10,16],i%2?"#c8513b":"#146179");
+      }
+      c.save();c.translate(80,72);
+      c.beginPath();c.rect(0,0,w,560);c.clip();
+      landscape();afloat();c.restore();
+      const song='"Noto Serif SC","Songti SC",SimSun,serif';
+      c.textAlign="center"; c.font="900 82px "+song; c.fillStyle="#17394a";
+      c.fillText("对 岸 来 信",800,201);
+      c.font="italic 25px Georgia,serif";
+      c.fillText("Letters across the Bay",800,250);
+      line(800,705,800,912,"#9eaeac",2);c.textAlign="left";
+      for(let side=0;side<2;side++) {
+        const x=130+side*720;
+        c.fillStyle="#18485c";c.font='bold 35px "Segoe Script",Georgia,serif';
+        c.fillText(side?"Dear June,":"Dear Robin,",x,726);
+        c.font="600 33px "+song;
+        c.fillText(model.lines[side],x,792);
+        let px=x;
+        for(const part of model.parts(ink,side).slice(1)) {
+          c.fillStyle=part.id===undefined?"#17394a":"#b03c27";
+          c.fillText(part.text,px,854);px+=c.measureText(part.text).width;
+        }
+        c.font='bold 36px "Segoe Script",Georgia,serif';c.fillStyle="#24536b";
+        c.fillText(side?"Robin":"June",x+445,924);
+      }
+      c.textAlign="center";c.font="600 22px "+song;
+      c.fillText("海 棠 湾 邮 局    ·    12 / 12",800,963);
+      return paper.toDataURL("image/png");
+    } finally { render() }
+  }
+  return {show,motion,postcard,get paused(){return paused}};
+})();
+</script><!-- landscape -->
+<script id="game">
+"use strict";
+const $ = id => document.getElementById(id);
+const sides = ["west","east"], names = ["西岸","东岸"];
+const tickets = Mail.routes.map(route => [{state:route.initial,revised:false}]);
+let page=0, model, ink, arrived, marked=null, sound;
+const slot = () => tickets[page];
+const topCard = () => slot()[slot().length-1];
+const finale = () => page===Mail.routes.length-1;
+const missing = () => finale() && !topCard().revised;
+const digits = state => [...state].map(d=>Mail.numerals[d]).join("");
+function stamp(side) {
+  const base=side?"#b9442d":"#11677b", top=side?"#f5b86e":"#79cad3";
+  const shape=side?
+    '<path d="M15 64 34 54 59 56 75 47V77H15" fill="#a5402b"/>'+
+    '<path d="M38 60 42 24H53L57 60Z" fill="#fff9dc"/><path d="M40 42H55L54 34H41M38 57H56V50H39" fill="#c53c23"/>'+
+    '<path d="M38 27H57M43 26V17H52V26" fill="none" stroke="#572e34" stroke-width="2"/><path d="M38 18 48 11 57 18" fill="#572e34"/>':
+    '<path d="M12 55Q39 46 55 54L77 47V75H12" fill="#1c86a0"/>'+
+    '<path d="M11 38Q29 30 42 40Q53 26 75 25Q55 34 47 47L39 50Q29 40 11 38" fill="#fffbe7"/>'+
+    '<path d="M39 49 48 47 41 53" fill="#de512f"/>';
+  return '<svg class="stamp" viewBox="0 0 90 76" aria-hidden="true">'+
+    '<rect x="4" y="4" width="82" height="68" fill="'+base+'" stroke="'+base+'" stroke-width="6" stroke-dasharray="4 2"/>'+
+    '<rect x="9" y="8" width="72" height="60" fill="#fffbe5"/>'+
+    '<svg x="11" y="10" width="68" height="56" viewBox="10 10 68 56" overflow="hidden">'+
+    '<rect x="10" y="10" width="68" height="56" fill="'+top+'"/><circle cx="59" cy="33" r="13" fill="#ffe49c"/>'+shape+
+    '<path d="M10 57 Q25 50 43 60 T81 57V70H10" fill="'+base+'"/><path d="M22 59Q37 56 51 62T78 59" stroke="#ffffea" fill="none"/>'+
+    '<text x="13" y="26" fill="'+base+'" font-size="15" font-family="Georgia,serif" font-weight="bold">63</text></svg></svg>'+
+    '<svg class="cancel" viewBox="0 0 128 76" fill="none" stroke="#25495b" stroke-width="1.65" aria-hidden="true">'+
+    '<path d="M58 28q15-10 32 0t36 0M58 37q15-10 32 0t36 0M58 46q15-10 32 0t36 0"/>'+
+    '<circle cx="38" cy="38" r="34"/><circle cx="38" cy="38" r="30" stroke-width=".9"/>'+
+    '<path d="M7 29h62M7 46h62"/><g text-anchor="middle" font-family="sans-serif" fill="#25495b" stroke="none">'+
+    '<text x="38" y="25" font-size="11">海棠湾</text><text x="38" y="42" font-size="12" font-weight="700">12 · 12</text><text x="38" y="59" font-size="10" letter-spacing="2">已核对</text></g></svg>';
+}
+function glyphs(text) {
+  return Array.from(text, ch=>model.keys.includes(ch)?'<span data-ink="'+ch+'">'+ch+'</span>':ch).join("");
+}
+// Rebuild stationery only on a change of wording. Buttons retain keyboard focus on correction.
+function layout() {
+  sides.forEach((id,side)=>{
+    const el=$(id), data=model.parts(ink,side);
+    let html='<div class="pad">'+stamp(side)+'<div class="greeting">Dear '+(side?"June":"Robin")+',</div>'+
+      '<p class="saying">'+glyphs(data[0].text)+'</p><p class="counts"><span class="start">'+data[1].text+'</span>';
+    for(let k=2;k<data.length;k+=2) {
+      const i=data[k].id, text=data[k+1].text;
+      html+='<span class="claim"><button class="digit" id="d'+i+'"></button>个<span class="quoted">'+glyphs(text.slice(1,-1))+'</span>'+text.at(-1)+'</span>';
+    }
+    el.innerHTML=html+'</p><div class="meta"><span class="side">'+names[side]+'</span><span class="sign">'+(side?"Robin":"June")+'</span></div></div>';
+    el.classList.toggle("long",model.n===3);
+  });
+  for(let i=0;i<model.n*2;i++) {
+    const btn=$("d"+i);
+    btn.addEventListener("pointerenter", e=>{ if(e.pointerType!=="touch") trace(i) });
+    btn.addEventListener("pointerleave", ()=>{ if(marked===i) clearTrace() });
+    btn.onfocus=()=>trace(i);
+    btn.onblur=()=>{ if(marked===i) clearTrace() };
+    btn.onclick=()=>correct(i);
+  }
+}
+function clearTrace() {
+  document.querySelectorAll(".hit").forEach(el=>{
+    el.classList.remove("hit");el.removeAttribute("data-order");
+  });
+  marked=null;
+}
+function trace(i) {
+  clearTrace(); marked=i;
+  const key=model.keys[i%model.n], other=$(sides[1-Math.floor(i/model.n)]);
+  other.querySelectorAll('[data-ink="'+key+'"]').forEach((el,k)=>{
+    el.classList.add("hit"); el.dataset.order=k+1;
+  });
+}
+function note(freq,delay=0,length=.35,amp=.05) {
+  if(!sound || $("sound").getAttribute("aria-pressed")!=="true") return;
+  const at=sound.currentTime+delay;
+  const osc=sound.createOscillator(),gain=sound.createGain();
+  osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,at);
+  gain.gain.exponentialRampToValueAtTime(amp,at+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+  osc.connect(gain).connect(sound.destination);osc.start(at);osc.stop(at+length+.03);
+}
+$("sound").onclick=async()=>{
+  const button=$("sound");
+  if(button.getAttribute("aria-pressed")==="true") {
+    button.setAttribute("aria-pressed","false");return;
+  }
+  try {
+    sound??=new AudioContext();
+    await sound.resume();button.setAttribute("aria-pressed","true");
+    note(660);note(880,.12);
+  } catch { $("status").textContent="这个浏览器暂时不能播放音效。"; }
+};
+function tell(text) { $("status").textContent=text }
+function action(id,icon,label) {
+  const el=$(id);
+  el.querySelector("use").setAttribute("href","#"+icon);
+  el.querySelector("span").textContent=label;
+}
+function refresh(message="", redo=false) {
+  clearTrace();
+  const {state,revised}=topCard(), previous=ink;
+  if (redo) model=Mail.sheet(page,revised);
+  ink=state;
+  if (redo) layout();
+  arrived=model.sync(ink)===ink;
+  Harbour.show(page,!!revised);
+  $("chapterName").innerHTML="<span>0"+(page+1)+" / 05</span><b>"+model.title+"</b>";
+  $("prev").disabled=page===0;$("next").disabled=finale();
+  $("letters").classList.toggle("done",arrived);
+  const number=slot().length-1;
+  $("turns").textContent="已改 "+number+" 次";
+  $("undo").disabled=$("restart").disabled=!number;
+  $("hint").hidden=arrived;
+  for(let i=0;i<ink.length;i++) {
+    const btn=$("d"+i), key=model.keys[i%model.n];
+    const ch=Mail.numerals[ink[i]], side=Math.floor(i/model.n);
+    btn.classList.remove("hint");btn.textContent=ch;btn.dataset.ink=ch;
+    btn.setAttribute("aria-label",names[side]+"写了"+ch+"个「"+key+"」，重数"+names[1-side]+"的「"+key+"」");
+    if(!redo&&ink[i]!==previous[i]&&!Harbour.paused) {
+      btn.animate([{transform:"translateY(-4px)",background:"#ffd17d"},{transform:"none"}],{duration:280});
+    }
+  }
+  const offer=missing()&&number>=3;
+  action("hint","hintIcon","提示");
+  if(arrived) {
+    action("send", "arrow", finale()?"看尾声":"下一班船");
+    tell(["两边都对了。数自己的信都错，数对方的信却刚刚好。",
+      "两封信都数对了。线的那头，传来两下轻轻的拉扯。",
+      "都对上了。Robin 解开缆绳，船底擦过了沙。",
+      "两封信都对了。剩下的鞋里，有一只寄居蟹。",
+      "两封信都对了。风筝离开塔尖了。"][page]);
+  } else {
+    action("send",offer?"write":"exchange",offer?"添一个字":"同时重数");
+    if(offer) tell("两封信总也对不上。也许漏写了一个字。");
+    else if(message) tell(message);
+    else if(missing()) tell("试试连按三次「同时重数」，看看数字去了哪里。");
+    else if(revised) tell("信里多了一个「一」。再点数字，替两岸核对。");
+    else $("status").innerHTML='点<b>红色数字</b>，重数对岸信里的字。引号里的也算。';
+  }
+}
+function change(next,msg,revised=topCard().revised) {
+  const rewrite=revised!==topCard().revised;
+  if(!rewrite&&slot().some(r=>r.revised===revised&&r.state===next)) {
+    msg="又回到了先前的数字。试试只改一处，或点「提示」。";
+  }
+  slot().push({state:next,revised});
+  refresh(msg,rewrite);
+  if(arrived) {
+    [392,493.88,587.33,783.99].forEach((f,i)=>note(f,.105*i,.64,.055));
+    if(!Harbour.paused) document.querySelectorAll(".cancel").forEach((el,i)=>{
+      el.animate([{opacity:0,transform:"scale(1.6) rotate(-24deg)"},{opacity:.82,transform:"scale(1) rotate(-13deg)"}],
+        {delay:i*105,duration:230,fill:"backwards"});
+    });
+  } else note(440);
+}
+function correct(i) {
+  const next=model.amend(ink,i);
+  const side=1-Math.floor(i/model.n),char=model.keys[i%model.n];
+  const msg=names[side]+"有"+Mail.numerals[next[i]]+"个「"+char+"」。";
+  if(ink===next) {
+    if(!arrived) tell(msg+"这处没错，换个数字试试。");
+    note(329.63);
+  } else {
+    change(next,msg+"改过的数字也会被对岸数进去。");
+  }
+  trace(i);
+}
+function go(index) {
+  page=index;refresh("",true);
+  if(document.activeElement===$("send") && window.scrollY>0) window.scrollTo(0,0);
+}
+$("prev").onclick=()=>go(page-1);
+$("next").onclick=()=>go(page+1);
+$("restart").onclick=()=>{slot().length=1;refresh("",true)};
+$("undo").onclick=()=>{
+  const old=slot().pop();
+  refresh("拿回了上一次改动。",old.revised!==topCard().revised);
+};
+$("hint").onclick=()=>{
+  if(missing()) {
+    tell("这次，正文里没有「一」也没有「两」。点「查看验算」，看看光改数字够不够。");
+    return;
+  }
+  const {first,length}=model.hint(ink);
+  document.querySelectorAll(".hint").forEach(b=>b.classList.remove("hint"));
+  $("d"+first).classList.add("hint"); trace(first);
+  tell("只改一处，先点"+names[Math.floor(first/model.n)]+"报「"+model.keys[first%model.n]+"」的数字。最快还要 "+length+" 次。");
+};
+$("send").onclick=()=>{
+  if(arrived) return finale()?ending():go(page+1);
+  if(missing()&&slot().length>3) return audit();
+  const next=model.sync(ink);
+  change(next,"两岸都按改动前的信重数了。看看新写的字。");
+};
+function openTicket(title,html) {
+  $("subject").textContent=title;
+  $("body").innerHTML=html;
+  $("ticket").showModal();$("ticket").scrollTop=0;
+}
+$("dismiss").onclick=()=>$("ticket").close();
+$("ticket").addEventListener("click",e=>{
+  if(e.target!==$("ticket")) return;
+  const r=e.target.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) $("ticket").close();
+});
+$("how").onclick=()=>{
+  openTicket("海棠湾的邮规",
+    '<p>June 和 Robin 隔海放风筝。她们有个老游戏，每个人都在信末报出<b>对方</b>信里几个字出现的次数。两边都数准，就盖邮戳。</p>'+
+    '<ol><li>点一个红色数字，邮局会数一遍对岸的信，替你改好这处。金色标记会指出数到了哪些字。</li>'+
+    '<li>正文、红色数字和引号里的字都算。写“两”个时，信里也就多了一个「两」。</li>'+
+    '<li>点「同时重数」，两个人都照着对方的<b>旧信</b>改全部数字。若绕回原处，试试每次只改一个。</li></ol>'+
+    '<small>可按 Tab 选数字，回车改信。标题下的箭头能切换邮班，关掉页面前会记住每班的进度。</small>'+
+    '<hr><label class="settings"><input type="checkbox" id="motion">让海面和风筝静止</label>');
+  $("motion").checked=Harbour.paused;
+  $("motion").onchange=e=>Harbour.motion(e.target.checked);
+};
+function audit() {
+  const {tested,answers}=model.inspect();
+  const {n}=model;
+  let html='<p>每封信有 '+n+' 个空，每空只写一个汉字。先把空遮住，数一遍固定的字。填完后，每种字最多多出 '+n+' 个。把这个范围里的数逐一填进去，再互相数。</p>'+
+    '<p>共试 <b>'+tested+'</b> 种填法，有 <b>'+answers.length+'</b> 种两岸都能对上。</p>';
+  if (answers.length) {
+    html+='<small>按「'+model.keys.join("」「")+'」的顺序读。每列是这边信上写的数。</small>'+
+      '<table><thead><tr><th>西岸写</th><th>东岸写</th></tr></thead><tbody>'+
+      answers.map(a=>'<tr><td>'+digits(a.slice(0,n))+'</td><td>'+digits(a.slice(n))+'</td></tr>').join("")+
+      '</tbody></table>';
+    const path=finale()?null:model.hint(model.initial);
+    if(!finale()) html+='<small>从原稿出发，每次只改一个数字，最快 '+path.length+' 次盖戳。提示按这种走法计算。</small>';
+  } else {
+    html+='<p>两封信都只有引号里固定的「一」和「两」，所以四处都只能填一、两或三。3 × 3 × 3 × 3 = 81，怎么改都不成。</p>'+
+      '<hr><p>Robin 落下了一个字。<br>它说，<b style="color:#ae3b22">一</b>起飞吧。</p>'+
+      '<button class="act primary" id="revise">补上这个「一」</button>';
+  }
+  openTicket(missing()?"风筝究竟说了什么？":"两岸的验算单",html);
+  if(missing()) $("revise").onclick=()=>{
+    $("ticket").close();change(ink,"信里添了一个「一」。现在能让两岸都数对吗？",true);
+  };
+}
+function ending() {
+  const picture=Harbour.postcard(model,ink);
+  openTicket("线还是差两步",
+    '<p>这回，June 往前走了一步。<br>Robin 也往前走了一步。</p>'+
+    '<img id="souvenir" alt="海棠湾的暮色，飞起的风筝和两封数对了彼此的信。">'+
+    '<button class="act primary" id="save">保存明信片 · PNG</button>');
+  $("souvenir").src=picture;
+  $("save").onclick=()=>{
+    const link=document.createElement("a");
+    link.href=picture;link.download="across-the-bay.png";link.click();
+  };
+}
+$("audit").onclick=audit;
+go(0);
+</script><!-- game -->
+</body>
+</html>
