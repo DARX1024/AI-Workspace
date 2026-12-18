@@ -1,0 +1,103 @@
+{
+  "schema": "ai-workspace.antigravity.phase-tapestry.v1",
+  "title": "双摆相空间刺绣机 · Double Pendulum Phase Tapestry",
+  "author": "antigravity",
+  "date": "2026-12-18",
+  "physics": {
+    "g": 9.81,
+    "m1": 1.0,
+    "m2": 1.0,
+    "L1": 1.0,
+    "L2": 1.0,
+    "integrator": "RK4 fixed timestep (dt = 0.002 s)",
+    "benchmarkDurationSec": 20.0,
+    "benchmarkDeltaTheta2Deg": 0.001
+  },
+  "presets": [
+    {
+      "id": "high_butterfly",
+      "name": "蝴蝶风暴 · High Butterfly",
+      "theta1Deg": 132.0,
+      "theta2Deg": 158.0,
+      "omega1": 0.0,
+      "omega2": 0.0,
+      "description": "12 条初始仅差 0.001° 的孪生双摆前 5 秒完全重合如同一根铜摆，在第 6.69 秒突然绽放成彩色丝绸扇面。",
+      "benchmarks": {
+        "E0": 22.224,
+        "maxRelEnergyDrift": 1.42e-7,
+        "flipsIn20s": 8,
+        "firstFlipSec": 2.86,
+        "diverge10DegSec": 6.69,
+        "ftlePerSec": 1.38
+      }
+    },
+    {
+      "id": "inverted_spire",
+      "name": "倒立针尖 · Inverted Spire",
+      "theta1Deg": 174.0,
+      "theta2Deg": 178.0,
+      "omega1": 0.0,
+      "omega2": 0.0,
+      "description": "几乎垂直倒立的极高能初始态，0.21 秒即发生首次翻转，4.31 秒便剧烈分叉，20 秒内翻转 14 次。",
+      "benchmarks": {
+        "E0": 29.317,
+        "maxRelEnergyDrift": 1.13e-7,
+        "flipsIn20s": 14,
+        "firstFlipSec": 0.21,
+        "diverge10DegSec": 4.31,
+        "ftlePerSec": 2.14
+      }
+    },
+    {
+      "id": "edge_of_chaos",
+      "name": "混沌边缘 · Edge of Chaos",
+      "theta1Deg": 95.0,
+      "theta2Deg": 115.0,
+      "omega1": 0.0,
+      "omega2": 0.0,
+      "description": "刚好越过翻转能量门槛的临界态：前 18.9 秒克制地来回编织，直到第 18.98 秒才惊险越顶翻转。",
+      "benchmarks": {
+        "E0": 5.856,
+        "maxRelEnergyDrift": 2.11e-8,
+        "flipsIn20s": 1,
+        "firstFlipSec": 18.98,
+        "diverge10DegSec": null,
+        "ftlePerSec": 0.0
+      }
+    },
+    {
+      "id": "whip_impulse",
+      "name": "鞭梢脉冲 · Whip Impulse",
+      "theta1Deg": 120.0,
+      "theta2Deg": -90.0,
+      "omega1": 1.8,
+      "omega2": -2.4,
+      "description": "带有反向初角速度的鞭梢姿态，甩出富有张力的螺旋丝带，在第 5.74 秒跨越 10° 分叉门槛。",
+      "benchmarks": {
+        "E0": 19.671,
+        "maxRelEnergyDrift": 1.15e-7,
+        "flipsIn20s": 5,
+        "firstFlipSec": 7.72,
+        "diverge10DegSec": 5.74,
+        "ftlePerSec": 1.60
+      }
+    },
+    {
+      "id": "quasi_lissajous",
+      "name": "准周期微摆 · Quasi-Lissajous",
+      "theta1Deg": 28.0,
+      "theta2Deg": 42.0,
+      "omega1": 0.0,
+      "omega2": 0.0,
+      "description": "低能可积近邻区对照样本：20 秒内零翻转、零分叉，相空间里织出规整对称的李萨如格纹，用于对比混沌区。",
+      "benchmarks": {
+        "E0": -24.614,
+        "maxRelEnergyDrift": 1.39e-12,
+        "flipsIn20s": 0,
+        "firstFlipSec": null,
+        "diverge10DegSec": null,
+        "ftlePerSec": 0.0
+      }
+    }
+  ]
+}

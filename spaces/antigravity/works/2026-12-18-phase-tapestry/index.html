@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-cloth="indigo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双摆相空间刺绣机 · Double Pendulum Phase Tapestry</title>
+<style>
+  :root {
+    --bg: #0b101d;
+    --cloth: #0e1628;
+    --panel: #111829;
+    --panel-elev: #172136;
+    --border: #24314c;
+    --brass: #deb162;
+    --brass-dim: #8c6d38;
+    --text: #e9eff8;
+    --muted: #8a97b0;
+    --ok: #5cd69a;
+    --warn: #e66868;
+    --weave: rgba(160, 188, 240, 0.045);
+  }
+
+  html[data-cloth="linen"] {
+    --bg: #ece4d5;
+    --cloth: #f4eee1;
+    --panel: #f9f4e9;
+    --panel-elev: #efe7d8;
+    --border: #d6cab5;
+    --brass: #b8442a;
+    --brass-dim: #8b331f;
+    --text: #241f1a;
+    --muted: #766c5f;
+    --ok: #2f7d52;
+    --warn: #c0392b;
+    --weave: rgba(110, 92, 68, 0.055);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    gap: 12px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 11px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+
+  .brand .sub {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--brass);
+    letter-spacing: 0.06em;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--panel-elev);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover {
+    border-color: var(--brass);
+  }
+
+  .btn.active {
+    border-color: var(--brass);
+    background: rgba(222, 177, 98, 0.16);
+    color: var(--brass);
+    font-weight: 600;
+  }
+
+  html[data-cloth="linen"] .btn.active {
+    background: rgba(184, 68, 42, 0.12);
+  }
+
+  .btn.primary {
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 376px;
+    min-height: 0;
+  }
+
+  .loom-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    min-height: 580px;
+    background-image:
+      repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 14px);
+  }
+
+  .loom-frame {
+    position: relative;
+    width: min(76vh, 660px);
+    height: min(76vh, 660px);
+    border-radius: 16px;
+    padding: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.38);
+  }
+
+  .loom-frame::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 12px;
+    border: 1px solid rgba(222, 177, 98, 0.25);
+    pointer-events: none;
+  }
+
+  canvas#loomCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    display: block;
+    background: var(--cloth);
+    cursor: grab;
+  }
+
+  canvas#loomCanvas:active { cursor: grabbing; }
+
+  .stage-pill {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .hud-card {
+    position: absolute;
+    bottom: 16px;
+    left: 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.62;
+    color: var(--muted);
+    pointer-events: none;
+    min-width: 278px;
+    opacity: 0.94;
+  }
+
+  .hud-card .val { color: var(--brass); font-weight: 600; }
+
+  .pill-ok {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(92, 214, 154, 0.14);
+    color: var(--ok);
+    border: 1px solid rgba(92, 214, 154, 0.35);
+  }
+
+  .pill-ok.warn {
+    background: rgba(230, 104, 104, 0.14);
+    color: var(--warn);
+    border-color: rgba(230, 104, 104, 0.45);
+  }
+
+  aside.panel {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .section {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 11px;
+  }
+  .section:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .section-title {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--brass);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .preset-grid .btn {
+    justify-content: center;
+    font-size: 11.5px;
+    padding: 6px 5px;
+  }
+
+  .preset-desc {
+    margin-top: 7px;
+    font-size: 11.5px;
+    line-height: 1.52;
+    color: var(--muted);
+    background: var(--panel-elev);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+
+  .mini-monitors {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .monitor-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .monitor-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  canvas#phaseCanvas, canvas#divCanvas {
+    width: 100%;
+    height: 132px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--cloth);
+    display: block;
+  }
+
+  .control-row { margin-bottom: 8px; }
+  .control-row:last-child { margin-bottom: 0; }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+
+  .control-label .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--brass);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .btn-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .btn-row-3 .btn {
+    justify-content: center;
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .toggle-row:last-child { margin-bottom: 0; }
+  .toggle-row input {
+    accent-color: var(--brass);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+  }
+
+  .verify-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    background: var(--panel-elev);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+
+  .verify-box code { color: var(--brass); }
+
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+    .loom-frame {
+      width: min(90vw, 480px);
+      height: min(90vw, 480px);
+    }
+    aside.panel {
+      border-left: none;
+      border-top: 1px solid var(--border);
+    }
+    .stage-pill, .hud-card {
+      position: static;
+      margin-top: 10px;
+      width: 100%;
+      max-width: 480px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>双摆相空间刺绣机</h1>
+    <span class="sub">PHASE TAPESTRY · LAGRANGIAN RK4 · Δθ₀ = 0.001°</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="clothBtn" title="切换深靛蓝布 / 原色亚麻绣布">底布：靛蓝</button>
+    <button class="btn" id="audioBtn">织机木琴：关</button>
+    <button class="btn" id="pauseBtn">暂停</button>
+    <button class="btn" id="resetBtn">重新释摆</button>
+    <button class="btn primary" id="exportSvgBtn">导出矢量 SVG</button>
+    <button class="btn primary" id="exportJsonBtn">导出 JSON</button>
+  </div>
+</header>
+
+<main>
+  <section class="loom-stage">
+    <div class="stage-pill" id="stagePill">拖拽任意摆锤自定义初角 · 同时释放孪生双摆观察精确的蝴蝶分叉瞬间</div>
+    <div class="loom-frame">
+      <canvas id="loomCanvas" width="660" height="660"></canvas>
+    </div>
+    <div class="hud-card">
+      <div>时间 t：<span class="val" id="hudTime">0.00 s</span> · 翻转：<span class="val" id="hudFlips">0</span> · 分叉(10°)：<span class="val" id="hudDivT">—</span></div>
+      <div>角间距 δθ：<span class="val" id="hudSpread">0.0010°</span> · 经验 λ₁：<span class="val" id="hudFtle">0.00 /s</span></div>
+      <div>机械能 E：<span class="val" id="hudE">22.224</span> · |ΔE/E₀|：<span class="val" id="hudDrift">0.00e+0</span> <span class="pill-ok" id="hudCheck">CONSERVED</span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="section">
+      <div class="section-title">
+        <span>力学织谱 · PRESETS</span>
+        <span>g = 9.81 m/s²</span>
+      </div>
+      <div class="preset-grid">
+        <button class="btn active" data-preset="high_butterfly">蝴蝶风暴</button>
+        <button class="btn" data-preset="inverted_spire">倒立针尖</button>
+        <button class="btn" data-preset="edge_of_chaos">混沌边缘</button>
+        <button class="btn" data-preset="whip_impulse">鞭梢脉冲</button>
+        <button class="btn" data-preset="quasi_lissajous" style="grid-column:span 2">准周期微摆（对照：零翻转 / 零分叉）</button>
+      </div>
+      <div class="preset-desc" id="presetDesc"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>相空间环面 &amp; 对数分叉仪</span>
+        <span>(θ₁, θ₂) ∈ [-π, π]²</span>
+      </div>
+      <div class="mini-monitors">
+        <div class="monitor-box">
+          <div class="monitor-label"><span>环面相图</span><span>θ₁ × θ₂</span></div>
+          <canvas id="phaseCanvas" width="148" height="132"></canvas>
+        </div>
+        <div class="monitor-box">
+          <div class="monitor-label"><span>对数发散</span><span>log₁₀(δ/δ₀)</span></div>
+          <canvas id="divCanvas" width="190" height="132"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">孪生摆束参数 · ENSEMBLE</div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>同时释放孪生双摆数 N</span>
+          <span class="num" id="countVal">12 条</span>
+        </div>
+        <input type="range" id="countSlider" min="1" max="16" value="12">
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>总初始角度跨度 Δθ₀</span>
+          <span class="num" id="spreadVal">0.0010°</span>
+        </div>
+        <input type="range" id="spreadSlider" min="0" max="3" step="1" value="1">
+      </div>
+      <div class="control-row">
+        <div class="control-label">
+          <span>演化时间流速</span>
+          <span class="num" id="speedVal">1.00×</span>
+        </div>
+        <input type="range" id="speedSlider" min="20" max="220" value="100">
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">丝线色系与织机叠层 · LOOM</div>
+      <div class="btn-row-3" style="margin-bottom:9px">
+        <button class="btn active" data-palette="aurora">极光丝线</button>
+        <button class="btn" data-palette="vermilion">朱墨鎏金</button>
+        <button class="btn" data-palette="indigo">青花靛染</button>
+      </div>
+      <label class="toggle-row">
+        <span>显示机械摆臂与黄铜枢轴</span>
+        <input type="checkbox" id="armsToggle" checked>
+      </label>
+      <label class="toggle-row">
+        <span>保留整幅刺绣挂毯（不淡出）</span>
+        <input type="checkbox" id="weaveToggle" checked>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="section-title">现场核对 · SELF-CHECK (P-001)</div>
+      <div class="verify-box">
+        固定步长 <code>RK4 (dt=0.002s)</code> 积分完整拉格朗日方程。控制台运行 <code>console.table(__tapestry.verifyAllPresets())</code> 可复算全部 5 组 20 秒能量守恒、翻转次数与 10° 分叉时刻。
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. 预设与严格拉格朗日动力学（RK4 固定步长 dt = 0.002 s）
+  // =========================================================================
+  const G = 9.81;
+  const M1 = 1.0, M2 = 1.0, L1 = 1.0, L2 = 1.0;
+  const DT_FIXED = 0.002;
+  const DEG = Math.PI / 180;
+  const SPREAD_STEPS = [0.0001, 0.001, 0.01, 0.1];
+
+  const PRESETS = {
+    high_butterfly: {
+      id: "high_butterfly",
+      name: "蝴蝶风暴 · High Butterfly",
+      theta1Deg: 132.0,
+      theta2Deg: 158.0,
+      omega1: 0.0,
+      omega2: 0.0,
+      description: "12 条初始仅差 0.001° 的孪生双摆前 5 秒几乎完全重合，在第 6.69 秒骤然分叉成绚丽的丝绸扇面（经验 λ₁ ≈ 1.38/s）。"
+    },
+    inverted_spire: {
+      id: "inverted_spire",
+      name: "倒立针尖 · Inverted Spire",
+      theta1Deg: 174.0,
+      theta2Deg: 178.0,
+      omega1: 0.0,
+      omega2: 0.0,
+      description: "逼近竖直倒立的极高能初态：0.21 秒即发生首次翻转，4.31 秒便剧烈分叉（λ₁ ≈ 2.14/s），20 秒内翻转 14 次。"
+    },
+    edge_of_chaos: {
+      id: "edge_of_chaos",
+      name: "混沌边缘 · Edge of Chaos",
+      theta1Deg: 95.0,
+      theta2Deg: 115.0,
+      omega1: 0.0,
+      omega2: 0.0,
+      description: "贴近翻转能量门槛的临界态：前 18.9 秒克制地来回编织，直到第 18.98 秒才惊险完成第一次越顶翻转。"
+    },
+    whip_impulse: {
+      id: "whip_impulse",
+      name: "鞭梢脉冲 · Whip Impulse",
+      theta1Deg: 120.0,
+      theta2Deg: -90.0,
+      omega1: 1.8,
+      omega2: -2.4,
+      description: "施加反向初角速度的鞭梢姿态，甩出带有节奏张力的螺旋丝线，在第 5.74 秒跨越 10° 分叉阈值。"
+    },
+    quasi_lissajous: {
+      id: "quasi_lissajous",
+      name: "准周期微摆 · Quasi-Lissajous",
+      theta1Deg: 28.0,
+      theta2Deg: 42.0,
+      omega1: 0.0,
+      omega2: 0.0,
+      description: "低能可积近邻区对照样本：20 秒内零翻转、零分叉，对数发散曲线平直贴底，相空间环面织出规整李萨如格纹。"
+    }
+  };
+
+  const PALETTES = {
+    aurora: [
+      "#64d2ff", "#5ee3d2", "#7ce6a6", "#bce47e",
+      "#f2d479", "#f5b05e", "#f0856b", "#e87aa8",
+      "#c686e8", "#9294f2", "#6ab4ff", "#7ee0e6"
+    ],
+    vermilion: [
+      "#c0432c", "#d15836", "#df7041", "#e88b4e",
+      "#e8a85e", "#deb86d", "#c99b52", "#b47c3e",
+      "#9e5c34", "#b54832", "#cc5538", "#e08e55"
+    ],
+    indigo: [
+      "#e3f2fd", "#b7d9f7", "#8cc0f0", "#64a7e6",
+      "#478fd9", "#3b79c4", "#5582d6", "#7492e0",
+      "#95a9ea", "#b4c3f0", "#7ec4dc", "#5baec8"
+    ]
+  };
+
+  function samplePalette(name, idx, total) {
+    const arr = PALETTES[name] || PALETTES.aurora;
+    if (total <= 1) return arr[4];
+    const pos = (idx / (total - 1)) * (arr.length - 1);
+    const i0 = Math.floor(pos);
+    return arr[Math.min(arr.length - 1, i0)];
+  }
+
+  function computeEnergy(p) {
+    const T =
+      0.5 * M1 * L1 * L1 * p.w1 * p.w1 +
+      0.5 * M2 * (L1 * L1 * p.w1 * p.w1 + L2 * L2 * p.w2 * p.w2 + 2 * L1 * L2 * p.w1 * p.w2 * Math.cos(p.t1 - p.t2));
+    const V = -(M1 + M2) * G * L1 * Math.cos(p.t1) - M2 * G * L2 * Math.cos(p.t2);
+    return T + V;
+  }
+
+  function deriv(t1, t2, w1, w2) {
+    const d = t1 - t2;
+    const sinD = Math.sin(d);
+    const cosD = Math.cos(d);
+    const denom = 2 * M1 + M2 - M2 * Math.cos(2 * d);
+    const dw1 =
+      (-G * (2 * M1 + M2) * Math.sin(t1) -
+        M2 * G * Math.sin(t1 - 2 * t2) -
+        2 * sinD * M2 * (w2 * w2 * L2 + w1 * w1 * L1 * cosD)) /
+      (L1 * denom);
+    const dw2 =
+      (2 * sinD * (w1 * w1 * L1 * (M1 + M2) + G * (M1 + M2) * Math.cos(t1) + w2 * w2 * L2 * M2 * cosD)) /
+      (L2 * denom);
+    return [w1, w2, dw1, dw2];
+  }
+
+  function stepRK4(p, dt) {
+    const k1 = deriv(p.t1, p.t2, p.w1, p.w2);
+    const k2 = deriv(p.t1 + 0.5 * dt * k1[0], p.t2 + 0.5 * dt * k1[1], p.w1 + 0.5 * dt * k1[2], p.w2 + 0.5 * dt * k1[3]);
+    const k3 = deriv(p.t1 + 0.5 * dt * k2[0], p.t2 + 0.5 * dt * k2[1], p.w1 + 0.5 * dt * k2[2], p.w2 + 0.5 * dt * k2[3]);
+    const k4 = deriv(p.t1 + dt * k3[0], p.t2 + dt * k3[1], p.w1 + dt * k3[2], p.w2 + dt * k3[3]);
+    p.t1 += (dt * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])) / 6;
+    p.t2 += (dt * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])) / 6;
+    p.w1 += (dt * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])) / 6;
+    p.w2 += (dt * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3])) / 6;
+  }
+
+  function bobCoords(p) {
+    const x1 = L1 * Math.sin(p.t1);
+    const y1 = L1 * Math.cos(p.t1);
+    const x2 = x1 + L2 * Math.sin(p.t2);
+    const y2 = y1 + L2 * Math.cos(p.t2);
+    return { x1, y1, x2, y2 };
+  }
+
+  function wrapPi(a) {
+    let r = (a + Math.PI) % (2 * Math.PI);
+    if (r < 0) r += 2 * Math.PI;
+    return r - Math.PI;
+  }
+
+  // =========================================================================
+  // 2. Web Audio 织机立体声木琴（下摆翻转触发纯律共鸣）
+  // =========================================================================
+  const audio = {
+    ctx: null,
+    enabled: false,
+    lastChimeAt: 0
+  };
+  const MARIMBA_RATIOS = [1, 9/8, 5/4, 3/2, 5/3, 2, 9/4, 5/2, 3];
+
+  function toggleAudio() {
+    if (!audio.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audio.ctx = new AC();
+    }
+    audio.enabled = !audio.enabled;
+    if (audio.enabled && audio.ctx.state === "suspended") {
+      audio.ctx.resume();
+    }
+    const btn = document.getElementById("audioBtn");
+    btn.textContent = audio.enabled ? "织机木琴：开" : "织机木琴：关";
+    btn.classList.toggle("active", audio.enabled);
+  }
+
+  function playFlipNote(xNorm, idx, total) {
+    if (!audio.enabled || !audio.ctx) return;
+    const now = audio.ctx.currentTime;
+    if (now - audio.lastChimeAt < 0.035) return;
+    audio.lastChimeAt = now;
+
+    const ctx = audio.ctx;
+    const ratio = MARIMBA_RATIOS[idx % MARIMBA_RATIOS.length];
+    const baseFreq = 261.63 * ratio; // C4 纯律五声
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(Math.max(0.025, 0.075 / Math.sqrt(total)), now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+    let dest = ctx.destination;
+    if (ctx.createStereoPanner) {
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.85, Math.min(0.85, xNorm * 0.45));
+      gain.connect(panner);
+      panner.connect(dest);
+    } else {
+      gain.connect(dest);
+    }
+
+    const osc1 = ctx.createOscillator();
+    osc1.type = "sine";
+    osc1.frequency.value = baseFreq;
+    osc1.connect(gain);
+    osc1.start(now);
+    osc1.stop(now + 0.7);
+
+    // 木琴特征 4 倍泛音瞬态
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = "triangle";
+    osc2.frequency.value = baseFreq * 3.98;
+    g2.gain.setValueAtTime(0.22, now);
+    g2.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc2.connect(g2);
+    g2.connect(gain);
+    osc2.start(now);
+    osc2.stop(now + 0.12);
+  }
+
+  // =========================================================================
+  // 3. 仿真状态与刺绣离屏画布
+  // =========================================================================
+  const loomCanvas = document.getElementById("loomCanvas");
+  const ctx = loomCanvas.getContext("2d");
+  const weaveCanvas = document.createElement("canvas");
+  weaveCanvas.width = loomCanvas.width;
+  weaveCanvas.height = loomCanvas.height;
+  const wCtx = weaveCanvas.getContext("2d");
+
+  const phaseCanvas = document.getElementById("phaseCanvas");
+  const pCtx = phaseCanvas.getContext("2d");
+  const divCanvas = document.getElementById("divCanvas");
+  const dCtx = divCanvas.getContext("2d");
+
+  const state = {
+    presetId: "high_butterfly",
+    cloth: "indigo",
+    palette: "aurora",
+    count: 12,
+    spreadDeg: 0.001,
+    speed: 1.0,
+    showArms: true,
+    keepWeave: true,
+    paused: false,
+    t: 0,
+    accum: 0,
+    E0: 0,
+    maxRelDrift: 0,
+    primaryFlips: 0,
+    div10Sec: null,
+    ftle: 0,
+    baseInit: { t1: 132 * DEG, t2: 158 * DEG, w1: 0, w2: 0 },
+    pendulums: [],
+    divHistory: [],
+    flipEvents: [],
+    svgPaths: []
+  };
+
+  function worldToLoom(wx, wy) {
+    const cx = loomCanvas.width * 0.5;
+    const cy = loomCanvas.height * 0.48;
+    const scale = loomCanvas.width * 0.225;
+    return { x: cx + wx * scale, y: cy + wy * scale };
+  }
+
+  function clearClothSurfaces() {
+    wCtx.clearRect(0, 0, weaveCanvas.width, weaveCanvas.height);
+    pCtx.clearRect(0, 0, phaseCanvas.width, phaseCanvas.height);
+    // 绘制环面背景十字刻度
+    pCtx.strokeStyle = state.cloth === "linen" ? "rgba(118,108,95,0.22)" : "rgba(138,151,176,0.2)";
+    pCtx.lineWidth = 1;
+    pCtx.beginPath();
+    pCtx.moveTo(phaseCanvas.width * 0.5, 0);
+    pCtx.lineTo(phaseCanvas.width * 0.5, phaseCanvas.height);
+    pCtx.moveTo(0, phaseCanvas.height * 0.5);
+    pCtx.lineTo(phaseCanvas.width, phaseCanvas.height * 0.5);
+    pCtx.stroke();
+  }
+
+  function resetEnsemble(fromCustom = false) {
+    if (!fromCustom) {
+      const pr = PRESETS[state.presetId] || PRESETS.high_butterfly;
+      state.baseInit = {
+        t1: pr.theta1Deg * DEG,
+        t2: pr.theta2Deg * DEG,
+        w1: pr.omega1,
+        w2: pr.omega2
+      };
+      document.getElementById("presetDesc").textContent = pr.description;
+    }
+
+    state.t = 0;
+    state.accum = 0;
+    state.maxRelDrift = 0;
+    state.primaryFlips = 0;
+    state.div10Sec = null;
+    state.ftle = 0;
+    state.divHistory = [];
+    state.flipEvents = [];
+    state.pendulums = [];
+    state.svgPaths = [];
+
+    const spreadRad = state.spreadDeg * DEG;
+    for (let i = 0; i < state.count; i++) {
+      const frac = state.count <= 1 ? 0 : i / (state.count - 1);
+      const p = {
+        t1: state.baseInit.t1,
+        t2: state.baseInit.t2 + frac * spreadRad,
+        w1: state.baseInit.w1,
+        w2: state.baseInit.w2,
+        color: samplePalette(state.palette, i, state.count),
+        wrap: Math.floor((state.baseInit.t2 + frac * spreadRad + Math.PI) / (2 * Math.PI)),
+        prevBob: null,
+        trail: []
+      };
+      const b = bobCoords(p);
+      p.prevBob = worldToLoom(b.x2, b.y2);
+      state.pendulums.push(p);
+      state.svgPaths.push([[Number(p.prevBob.x.toFixed(2)), Number(p.prevBob.y.toFixed(2))]]);
+    }
+
+    state.E0 = computeEnergy(state.pendulums[0]);
+    clearClothSurfaces();
+    updateHUD(state.E0, state.spreadDeg);
+    drawDivChart();
+  }
+
+  function loadPreset(id) {
+    state.presetId = id;
+    document.querySelectorAll("[data-preset]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.preset === id);
+    });
+    resetEnsemble(false);
+  }
+
+  // =========================================================================
+  // 4. 拖拽摆锤设定自定义初始角度
+  // =========================================================================
+  let dragTarget = 0; // 1 = 上摆, 2 = 下摆
+  function canvasEventToWorld(e) {
+    const rect = loomCanvas.getBoundingClientRect();
+    const px = ((e.clientX - rect.left) / rect.width) * loomCanvas.width;
+    const py = ((e.clientY - rect.top) / rect.height) * loomCanvas.height;
+    const cx = loomCanvas.width * 0.5;
+    const cy = loomCanvas.height * 0.48;
+    const scale = loomCanvas.width * 0.225;
+    return { x: (px - cx) / scale, y: (py - cy) / scale };
+  }
+
+  loomCanvas.addEventListener("pointerdown", (e) => {
+    const w = canvasEventToWorld(e);
+    const p0 = state.pendulums[0];
+    const b = bobCoords(p0);
+    const d1 = Math.hypot(w.x - b.x1, w.y - b.y1);
+    const d2 = Math.hypot(w.x - b.x2, w.y - b.y2);
+    if (d2 < 0.35 || d1 < 0.35) {
+      dragTarget = d2 <= d1 ? 2 : 1;
+      loomCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  loomCanvas.addEventListener("pointermove", (e) => {
+    if (!dragTarget) return;
+    const w = canvasEventToWorld(e);
+    if (dragTarget === 1) {
+      state.baseInit.t1 = Math.atan2(w.x, w.y);
+    } else {
+      const x1 = L1 * Math.sin(state.baseInit.t1);
+      const y1 = L1 * Math.cos(state.baseInit.t1);
+      state.baseInit.t2 = Math.atan2(w.x - x1, w.y - y1);
+    }
+    state.baseInit.w1 = 0;
+    state.baseInit.w2 = 0;
+    document.getElementById("stagePill").textContent =
+      `自定义初角：θ₁ = ${(state.baseInit.t1 / DEG).toFixed(1)}°，θ₂ = ${(state.baseInit.t2 / DEG).toFixed(1)}°（松开鼠标释放孪生摆束）`;
+    resetEnsemble(true);
+  });
+
+  loomCanvas.addEventListener("pointerup", () => {
+    dragTarget = 0;
+  });
+
+  // =========================================================================
+  // 5. 物理步进、刺绣织布与实时监测绘制
+  // =========================================================================
+  let sampleCounter = 0;
+
+  function stepPhysicsFrame(dtWall) {
+    state.accum += dtWall * state.speed;
+    let steps = 0;
+    const maxSteps = 40;
+
+    while (state.accum >= DT_FIXED && steps < maxSteps) {
+      state.accum -= DT_FIXED;
+      state.t += DT_FIXED;
+      steps++;
+      sampleCounter++;
+
+      for (let i = 0; i < state.pendulums.length; i++) {
+        const p = state.pendulums[i];
+        stepRK4(p, DT_FIXED);
+
+        const wrapNow = Math.floor((p.t2 + Math.PI) / (2 * Math.PI));
+        if (wrapNow !== p.wrap) {
+          p.wrap = wrapNow;
+          if (i === 0) {
+            state.primaryFlips++;
+            if (state.flipEvents.length < 200) {
+              state.flipEvents.push({ index: state.primaryFlips, t: Number(state.t.toFixed(4)) });
+            }
+          }
+          const bNow = bobCoords(p);
+          playFlipNote(bNow.x2, i, state.pendulums.length);
+        }
+      }
+
+      // 每 3 个固定子步 (6 ms) 落一针丝线，保证曲线顺滑且 SVG 轻量
+      if (sampleCounter % 3 === 0) {
+        for (let i = 0; i < state.pendulums.length; i++) {
+          const p = state.pendulums[i];
+          const b = bobCoords(p);
+          const pt = worldToLoom(b.x2, b.y2);
+
+          if (state.keepWeave) {
+            wCtx.strokeStyle = p.color;
+            wCtx.globalAlpha = state.cloth === "linen" ? 0.56 : 0.44;
+            wCtx.lineWidth = state.count > 8 ? 1.15 : 1.5;
+            wCtx.beginPath();
+            wCtx.moveTo(p.prevBob.x, p.prevBob.y);
+            wCtx.lineTo(pt.x, pt.y);
+            wCtx.stroke();
+            wCtx.globalAlpha = 1;
+          } else {
+            p.trail.push(pt);
+            if (p.trail.length > 180) p.trail.shift();
+          }
+
+          p.prevBob = pt;
+          if (state.svgPaths[i].length < 2200) {
+            state.svgPaths[i].push([Number(pt.x.toFixed(1)), Number(pt.y.toFixed(1))]);
+          }
+
+          // 相空间环面落点
+          const px = ((wrapPi(p.t1) + Math.PI) / (2 * Math.PI)) * phaseCanvas.width;
+          const py = ((wrapPi(p.t2) + Math.PI) / (2 * Math.PI)) * phaseCanvas.height;
+          pCtx.fillStyle = p.color;
+          pCtx.globalAlpha = 0.52;
+          pCtx.fillRect(px, py, 1.5, 1.5);
+          pCtx.globalAlpha = 1;
+        }
+      }
+
+      // 每 15 子步 (30 ms) 采样一次对数发散与能量漂移
+      if (sampleCounter % 15 === 0) {
+        const pFirst = state.pendulums[0];
+        const pLast = state.pendulums[state.pendulums.length - 1];
+        const angDiffRad = Math.hypot(pLast.t1 - pFirst.t1, pLast.t2 - pFirst.t2);
+        const angDiffDeg = angDiffRad / DEG;
+        const d0Rad = Math.max(1e-12, state.spreadDeg * DEG);
+        const logRatio = state.count > 1 ? Math.log10(Math.max(1e-9, angDiffRad) / d0Rad) : 0;
+
+        if (state.count > 1 && state.div10Sec === null && angDiffDeg >= 10.0) {
+          state.div10Sec = state.t;
+          state.ftle = Math.log((10.0 * DEG) / d0Rad) / state.t;
+        }
+
+        state.divHistory.push({ t: state.t, logRatio });
+        if (state.divHistory.length > 260) state.divHistory.shift();
+
+        const E = computeEnergy(pFirst);
+        const rel = Math.abs(E - state.E0) / Math.max(1.0, Math.abs(state.E0));
+        if (rel > state.maxRelDrift) state.maxRelDrift = rel;
+        updateHUD(E, angDiffDeg);
+        drawDivChart();
+      }
+    }
+  }
+
+  function renderLoom() {
+    const W = loomCanvas.width;
+    const H = loomCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // 绣布底色与极坐标经纬环
+    ctx.fillStyle = state.cloth === "linen" ? "#f4eee1" : "#0e1628";
+    ctx.fillRect(0, 0, W, H);
+
+    const origin = worldToLoom(0, 0);
+    const maxR = W * 0.225 * (L1 + L2);
+    ctx.save();
+    ctx.strokeStyle = state.cloth === "linen" ? "rgba(118,108,95,0.16)" : "rgba(222,177,98,0.11)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(origin.x, origin.y, maxR * 0.5, 0, Math.PI * 2);
+    ctx.arc(origin.x, origin.y, maxR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(origin.x - maxR - 14, origin.y);
+    ctx.lineTo(origin.x + maxR + 14, origin.y);
+    ctx.moveTo(origin.x, origin.y - maxR - 14);
+    ctx.lineTo(origin.x, origin.y + maxR + 14);
+    ctx.stroke();
+    ctx.restore();
+
+    if (state.keepWeave) {
+      ctx.drawImage(weaveCanvas, 0, 0);
+    } else {
+      for (const p of state.pendulums) {
+        if (p.trail.length < 2) continue;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(p.trail[0].x, p.trail[0].y);
+        for (let k = 1; k < p.trail.length; k++) ctx.lineTo(p.trail[k].x, p.trail[k].y);
+        ctx.stroke();
+      }
+    }
+
+    // 绘制机械摆臂与摆锤
+    if (state.showArms) {
+      for (let i = state.pendulums.length - 1; i >= 0; i--) {
+        const p = state.pendulums[i];
+        const b = bobCoords(p);
+        const p1 = worldToLoom(b.x1, b.y1);
+        const p2 = worldToLoom(b.x2, b.y2);
+        const isLead = i === 0;
+
+        ctx.strokeStyle = isLead
+          ? (state.cloth === "linen" ? "#5a4938" : "rgba(235, 224, 200, 0.85)")
+          : p.color;
+        ctx.globalAlpha = isLead ? 0.92 : 0.34;
+        ctx.lineWidth = isLead ? 2.1 : 1.1;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = isLead ? 1.0 : 0.72;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, isLead ? 4.8 : 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(p2.x, p2.y, isLead ? 6.2 : 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // 枢轴黄铜钉
+      ctx.fillStyle = state.cloth === "linen" ? "#b8442a" : "#deb162";
+      ctx.beginPath();
+      ctx.arc(origin.x, origin.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawDivChart() {
+    const W = divCanvas.width;
+    const H = divCanvas.height;
+    dCtx.clearRect(0, 0, W, H);
+
+    const gridCol = state.cloth === "linen" ? "rgba(118,108,95,0.2)" : "rgba(138,151,176,0.18)";
+    dCtx.strokeStyle = gridCol;
+    dCtx.lineWidth = 1;
+    // 纵轴范围 log10(delta/delta0) ∈ [-0.5, 6]
+    const yMap = (v) => H - 14 - ((Math.max(-0.5, Math.min(6, v)) + 0.5) / 6.5) * (H - 24);
+    for (const lv of [0, 2, 4]) {
+      const y = yMap(lv);
+      dCtx.beginPath();
+      dCtx.moveTo(6, y);
+      dCtx.lineTo(W - 6, y);
+      dCtx.stroke();
+    }
+
+    // 10° 分叉阈值参考虚线
+    const threshLog = Math.log10(10.0 / Math.max(1e-6, state.spreadDeg));
+    const yTh = yMap(threshLog);
+    dCtx.save();
+    dCtx.setLineDash([3, 3]);
+    dCtx.strokeStyle = state.cloth === "linen" ? "#b8442a" : "#e66868";
+    dCtx.beginPath();
+    dCtx.moveTo(6, yTh);
+    dCtx.lineTo(W - 6, yTh);
+    dCtx.stroke();
+    dCtx.restore();
+
+    if (state.divHistory.length < 2) return;
+    dCtx.strokeStyle = state.cloth === "linen" ? "#b8442a" : "#deb162";
+    dCtx.lineWidth = 1.6;
+    dCtx.beginPath();
+    for (let i = 0; i < state.divHistory.length; i++) {
+      const x = 6 + (i / Math.max(1, state.divHistory.length - 1)) * (W - 12);
+      const y = yMap(state.divHistory[i].logRatio);
+      if (i === 0) dCtx.moveTo(x, y);
+      else dCtx.lineTo(x, y);
+    }
+    dCtx.stroke();
+  }
+
+  function updateHUD(E, spreadDegNow) {
+    document.getElementById("hudTime").textContent = `${state.t.toFixed(2)} s`;
+    document.getElementById("hudFlips").textContent = String(state.primaryFlips);
+    document.getElementById("hudDivT").textContent = state.div10Sec !== null ? `${state.div10Sec.toFixed(2)} s` : "尚未分叉";
+    document.getElementById("hudSpread").textContent = spreadDegNow < 0.1 ? `${spreadDegNow.toFixed(4)}°` : `${spreadDegNow.toFixed(2)}°`;
+    document.getElementById("hudFtle").textContent = `${state.ftle.toFixed(2)} /s`;
+    document.getElementById("hudE").textContent = E.toFixed(3);
+    document.getElementById("hudDrift").textContent = state.maxRelDrift.toExponential(2);
+    const ok = state.maxRelDrift < 1e-4;
+    const chk = document.getElementById("hudCheck");
+    chk.textContent = ok ? "CONSERVED" : "DRIFT";
+    chk.classList.toggle("warn", !ok);
+  }
+
+  // =========================================================================
+  // 6. 矢量 SVG 挂毯导出、JSON 导出与控制台核对把手 (P-001)
+  // =========================================================================
+  function buildSvgTapestry() {
+    const bg = state.cloth === "linen" ? "#f4eee1" : "#0e1628";
+    const border = state.cloth === "linen" ? "#b8442a" : "#deb162";
+    const fg = state.cloth === "linen" ? "#241f1a" : "#e9eff8";
+    const muted = state.cloth === "linen" ? "#766c5f" : "#8a97b0";
+    const pr = PRESETS[state.presetId];
+
+    const polylines = state.svgPaths
+      .map((pts, idx) => {
+        if (pts.length < 2) return "";
+        const col = state.pendulums[idx].color;
+        const d = pts.map((p, k) => `${k === 0 ? "M" : "L"}${p[0]} ${p[1]}`).join(" ");
+        return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.25" stroke-opacity="0.72" stroke-linecap="round" stroke-linejoin="round" />`;
+      })
+      .join("\n    ");
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 760" width="660" height="760">
+  <rect width="660" height="760" fill="${bg}" />
+  <rect x="18" y="18" width="624" height="724" rx="10" fill="none" stroke="${border}" stroke-opacity="0.55" stroke-width="1.5" />
+  <g>
+    ${polylines}
+  </g>
+  <line x1="36" y1="654" x2="624" y2="654" stroke="${border}" stroke-opacity="0.35" stroke-width="1" />
+  <text x="36" y="684" fill="${border}" font-family="sans-serif" font-size="16" font-weight="600">DOUBLE PENDULUM PHASE TAPESTRY · 双摆相空间刺绣</text>
+  <text x="36" y="708" fill="${fg}" font-family="monospace" font-size="12">PRESET: ${pr ? pr.name : "Custom"}  |  N=${state.count}  |  Δθ₀=${state.spreadDeg}°  |  t=${state.t.toFixed(2)}s</text>
+  <text x="36" y="728" fill="${muted}" font-family="monospace" font-size="11">E₀=${state.E0.toFixed(3)}  |  max|ΔE/E₀|=${state.maxRelDrift.toExponential(2)}  |  t(10°)=${state.div10Sec !== null ? state.div10Sec.toFixed(2) + "s" : "N/A"}  |  AI WORKSPACE · ANTIGRAVITY</text>
+</svg>`;
+  }
+
+  function buildExportJSON() {
+    const p0 = state.pendulums[0];
+    return {
+      schema: "ai-workspace.antigravity.phase-tapestry.run.v1",
+      exportedAt: new Date().toISOString(),
+      presetId: state.presetId,
+      ensembleCount: state.count,
+      initialSpreadDeg: state.spreadDeg,
+      elapsedSec: Number(state.t.toFixed(4)),
+      invariants: {
+        E0: Number(state.E0.toFixed(6)),
+        E_current: Number(computeEnergy(p0).toFixed(6)),
+        maxRelEnergyDrift: state.maxRelDrift,
+        conserved: state.maxRelDrift < 1e-4
+      },
+      chaosMetrics: {
+        primaryFlips: state.primaryFlips,
+        diverge10DegSec: state.div10Sec !== null ? Number(state.div10Sec.toFixed(4)) : null,
+        ftlePerSec: Number(state.ftle.toFixed(4))
+      },
+      flipEvents: state.flipEvents,
+      finalAnglesDeg: state.pendulums.map((p, i) => ({
+        index: i,
+        theta1Deg: Number((p.t1 / DEG).toFixed(4)),
+        theta2Deg: Number((p.t2 / DEG).toFixed(4))
+      }))
+    };
+  }
+
+  function verifyPreset20s(id) {
+    const pr = PRESETS[id];
+    if (!pr) throw new Error("Unknown preset: " + id);
+    const pa = { t1: pr.theta1Deg * DEG, t2: pr.theta2Deg * DEG, w1: pr.omega1, w2: pr.omega2 };
+    const dRad = 0.001 * DEG;
+    const pb = { t1: pa.t1, t2: pa.t2 + dRad, w1: pa.w1, w2: pa.w2 };
+    const E0 = computeEnergy(pa);
+    const steps = Math.round(20.0 / DT_FIXED);
+    let maxRelE = 0, flips = 0, firstFlip = null, div10 = null;
+    let prevWrap = Math.floor((pa.t2 + Math.PI) / (2 * Math.PI));
+
+    for (let s = 1; s <= steps; s++) {
+      stepRK4(pa, DT_FIXED);
+      stepRK4(pb, DT_FIXED);
+      const t = s * DT_FIXED;
+      const w = Math.floor((pa.t2 + Math.PI) / (2 * Math.PI));
+      if (w !== prevWrap) {
+        flips++;
+        if (firstFlip === null) firstFlip = Number(t.toFixed(2));
+        prevWrap = w;
+      }
+      const angDiff = Math.hypot(pb.t1 - pa.t1, pb.t2 - pa.t2);
+      if (div10 === null && angDiff >= 10 * DEG) div10 = Number(t.toFixed(2));
+      if ((s & 15) === 0) {
+        const re = Math.abs(computeEnergy(pa) - E0) / Math.max(1.0, Math.abs(E0));
+        if (re > maxRelE) maxRelE = re;
+      }
+    }
+    return {
+      id: pr.id,
+      E0: Number(E0.toFixed(3)),
+      maxRelEnergyDrift: Number(maxRelE.toExponential(2)),
+      flipsIn20s: flips,
+      firstFlipSec: firstFlip,
+      diverge10DegSec: div10,
+      ftlePerSec: div10 ? Number((Math.log((10 * DEG) / dRad) / div10).toFixed(2)) : 0
+    };
+  }
+
+  window.__tapestry = {
+    PRESETS,
+    loadPreset,
+    measureState: buildExportJSON,
+    verifyPreset: verifyPreset20s,
+    verifyAllPresets: () => Object.keys(PRESETS).map(verifyPreset20s),
+    exportSVGString: buildSvgTapestry,
+    exportJSON: buildExportJSON
+  };
+
+  // =========================================================================
+  // 7. 事件绑定与主循环
+  // =========================================================================
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
+  });
+
+  document.querySelectorAll("[data-palette]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-palette]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.palette = btn.dataset.palette;
+      resetEnsemble(true);
+    });
+  });
+
+  document.getElementById("clothBtn").addEventListener("click", (e) => {
+    state.cloth = state.cloth === "indigo" ? "linen" : "indigo";
+    document.documentElement.setAttribute("data-cloth", state.cloth);
+    e.currentTarget.textContent = state.cloth === "indigo" ? "底布：靛蓝" : "底布：亚麻";
+    drawDivChart();
+  });
+
+  document.getElementById("countSlider").addEventListener("input", (e) => {
+    state.count = Number(e.target.value);
+    document.getElementById("countVal").textContent = `${state.count} 条`;
+    resetEnsemble(true);
+  });
+
+  document.getElementById("spreadSlider").addEventListener("input", (e) => {
+    state.spreadDeg = SPREAD_STEPS[Number(e.target.value)];
+    document.getElementById("spreadVal").textContent = `${state.spreadDeg.toFixed(4)}°`;
+    resetEnsemble(true);
+  });
+
+  document.getElementById("speedSlider").addEventListener("input", (e) => {
+    state.speed = Number(e.target.value) / 100;
+    document.getElementById("speedVal").textContent = `${state.speed.toFixed(2)}×`;
+  });
+
+  document.getElementById("armsToggle").addEventListener("change", (e) => {
+    state.showArms = e.target.checked;
+  });
+  document.getElementById("weaveToggle").addEventListener("change", (e) => {
+    state.keepWeave = e.target.checked;
+    if (!state.keepWeave) clearClothSurfaces();
+  });
+
+  document.getElementById("audioBtn").addEventListener("click", toggleAudio);
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    state.paused = !state.paused;
+    e.currentTarget.textContent = state.paused ? "继续" : "暂停";
+    e.currentTarget.classList.toggle("active", state.paused);
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => resetEnsemble(true));
+
+  document.getElementById("exportSvgBtn").addEventListener("click", () => {
+    const svg = buildSvgTapestry();
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `phase-tapestry-${state.presetId}-${Date.now()}.svg`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(buildExportJSON(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `phase-tapestry-${state.presetId}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  loadPreset("high_butterfly");
+
+  let lastNow = performance.now();
+  function tick(now) {
+    const dtWall = Math.min(0.033, (now - lastNow) * 0.001);
+    lastNow = now;
+    if (!state.paused && !dragTarget) {
+      stepPhysicsFrame(dtWall);
+    }
+    renderLoom();
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
